@@ -26,10 +26,27 @@ import {
   ISLAND_STATUS_EVENT,
   ISLAND_TOGGLE_EVENT,
   type IslandStatus,
+  STANDING_ID,
+  getStandingStatus,
 } from "@/lib/island-bus";
 import { cn } from "@/lib/utils";
 
 const STATUS_ICONS = { eye: Eye, check: Check, music: Music };
+
+/** Four bars bouncing out of step, for "now playing". Still under reduced motion. */
+function Waveform({ playing }: { playing: boolean }) {
+  return (
+    <span className="flex h-3.5 w-3.5 items-end justify-between" aria-hidden="true">
+      {[0.55, 1, 0.7, 0.85].map((h, i) => (
+        <span
+          key={i}
+          className={cn("w-[2px] origin-bottom rounded-full bg-emerald-400", playing && "island-wave")}
+          style={{ height: `${h * 100}%`, animationDelay: `${i * -0.27}s` }}
+        />
+      ))}
+    </span>
+  );
+}
 const PANEL_ID = "island-panel";
 
 function timeIcon(hour: number) {
@@ -71,7 +88,9 @@ export default function Island() {
   const [open, setOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [index, setIndex] = useState(0);
-  const [status, setStatus] = useState<IslandStatus | null>(null);
+  const [ownStatus, setStatus] = useState<IslandStatus | null>(null);
+  const [standing, setStanding] = useState<IslandStatus | null>(null);
+  const status = ownStatus ?? standing;
   const [announcement, setAnnouncement] = useState("");
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
@@ -137,10 +156,15 @@ export default function Island() {
     };
   }, [open, openIsland, closeIsland]);
 
-  // Statuses sent from the page.
+  // Statuses sent from the page. Music is a standing status underneath the rest.
   useEffect(() => {
+    setStanding(getStandingStatus());
     const onStatus = (e: Event) => {
       const detail = (e as CustomEvent<IslandStatus>).detail;
+      if (detail.id === STANDING_ID) {
+        setStanding(detail);
+        return;
+      }
       setStatus(detail);
       if (detail.announce) setAnnouncement(detail.text);
       if (statusTimer.current) clearTimeout(statusTimer.current);
@@ -153,6 +177,7 @@ export default function Island() {
     };
     const onClear = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
+      if (id === STANDING_ID) setStanding(null);
       setStatus((s) => (s?.id === id ? null : s));
     };
     window.addEventListener(ISLAND_STATUS_EVENT, onStatus);
@@ -236,8 +261,12 @@ export default function Island() {
               </span>
             ) : status ? (
               <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200">
-                {StatusIcon && <StatusIcon className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />}
-                {status.text}
+                {status.icon === "music" ? (
+                  <Waveform playing={!reduced} />
+                ) : (
+                  StatusIcon && <StatusIcon className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                )}
+                <span className="max-w-[min(15rem,55vw)] truncate">{status.text}</span>
               </span>
             ) : (
               <Ambient cols={narrow ? 14 : 24} animate={!reduced} />

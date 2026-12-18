@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { useSpotify } from "@/hooks/useSpotify";
 import { playSound } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
 type Item =
   | { kind: "image"; src: string; alt: string }
-  | { kind: "album"; tone: string }
+  | { kind: "album"; tone: string; art?: string | null }
   | { kind: "book"; tone: string; title: string }
   | { kind: "chart" };
 
@@ -34,7 +35,7 @@ const FOLDERS: Folder[] = [
     id: "repeat",
     name: "On repeat",
     tone: "bg-amber-300 dark:bg-amber-500",
-    // TODO(femi): swap these for real album art (square images in /public/albums/).
+    // Drawn records until Spotify answers; then the art of your top tracks this month.
     items: [
       { kind: "album", tone: "from-rose-400 to-orange-300" },
       { kind: "album", tone: "from-sky-500 to-indigo-600" },
@@ -97,6 +98,10 @@ function ItemFace({ item }: { item: Item }) {
         <Image src={item.src} alt="" fill sizes="160px" className="object-cover object-left-top" />
       );
     case "album":
+      if (item.art) {
+        // eslint-disable-next-line @next/next/no-img-element
+        return <img src={item.art} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
+      }
       return (
         <span className={cn("absolute inset-0 bg-gradient-to-br", item.tone)}>
           <span className="absolute inset-[22%] rounded-full bg-black/80 ring-4 ring-black/20">
@@ -211,6 +216,19 @@ function FolderTile({ folder }: { folder: Folder }) {
  */
 export function OffTheClock() {
   const sectionRef = useScrollReveal<HTMLElement>();
+  const { stats } = useSpotify();
+  // Real album art from this month's top tracks, once Spotify answers.
+  const arts = (stats?.topTracks ?? []).map((t) => t.art).filter(Boolean) as string[];
+  const folders = arts.length
+    ? FOLDERS.map((f) =>
+        f.id === "repeat"
+          ? {
+              ...f,
+              items: f.items.map((item, i) => (item.kind === "album" ? { ...item, art: arts[i] ?? null } : item)),
+            }
+          : f,
+      )
+    : FOLDERS;
 
   return (
     <section ref={sectionRef} className="py-[var(--section-gap)]">
@@ -220,7 +238,7 @@ export function OffTheClock() {
           When I&apos;m not <span className="text-accent">shipping.</span>
         </h2>
         <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
-          {FOLDERS.map((folder) => (
+          {folders.map((folder) => (
             <FolderTile key={folder.id} folder={folder} />
           ))}
         </ul>

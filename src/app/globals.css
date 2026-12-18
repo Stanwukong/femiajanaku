@@ -253,6 +253,13 @@ html.theme-vt::view-transition-new(root) {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0; }
 }
+@keyframes island-wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.island-wave {
+  animation: island-wave 0.9s ease-in-out infinite;
+}
 .caret-blink {
   animation: caret-blink 1.1s steps(1) infinite;
 }
@@ -426,6 +433,7 @@ html.theme-vt::view-transition-new(root) {
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .caret-blink { animation: none; }
+  .island-wave { animation: none; }
   body::before { transition: none; }
   button:not([data-no-press]):not(:disabled):active,
   a[data-press]:active { scale: none; }
