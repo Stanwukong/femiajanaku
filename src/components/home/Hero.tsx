@@ -63,6 +63,7 @@ export function Hero() {
                 aria-expanded={askOpen}
                 aria-controls={askOpen ? PANEL_ID : undefined}
                 data-tooltip="Ask me anything"
+                data-no-press=""
                 // Content is absolutely placed so the tile has no text baseline of
                 // its own: its bottom edge then sits on the sentence's baseline.
                 className="relative mr-[0.15em] inline-block h-[0.74em] w-[1.25em] rounded-[0.16em] bg-neutral-900 align-[-0.02em] text-amber-400 shadow-[0_0.08em_0.2em_rgba(0,0,0,0.25)] transition-transform duration-150 active:scale-[0.94] focus-ring dark:bg-neutral-800 dark:ring-1 dark:ring-white/10"
