@@ -4,6 +4,7 @@ export const PROJECTS: Project[] = [
   {
     id: "apperio",
     slug: "apperio",
+    hue: 145,
     name: "Apperio",
     description: "Error tracking and monitoring that ties every bug to the commit and deploy that caused it, explained in plain English.",
     longDescription: "Apperio (formerly LogHive) watches a web app from the browser and from its GitHub repo at the same time. A one-line SDK captures errors, network calls, clicks, page views, console output, Web Vitals and session replays; a GitHub App records every commit and deploy. When something breaks, Apperio groups the error, points to the change that most likely caused it, explains it in plain English and drafts the GitHub issue. Built end to end by me: SDK, API, dashboard, docs and marketing site. Out of beta with open signup since October 2026.",
@@ -60,6 +61,7 @@ export const PROJECTS: Project[] = [
   {
     id: "cay",
     slug: "cay",
+    hue: 32,
     name: "Cay",
     description: "A Dynamic Island for Windows 11: a pill at the top of the screen for media, live activities and Claude Code runs you approve from it.",
     longDescription: "Cay (formerly TopBar) is a small pill pinned to the top centre of Windows 11. Hover the top edge and it opens into a panel with your open apps, what's playing, your calendar and your Claude Code sessions; when something happens (a song changes, the volume moves, headphones connect, a session finishes or needs you) it grows for a moment and shrinks back. It never takes focus from the app you're in, and while collapsed it doesn't block a single click. Press Win+Alt+A to hand Claude Code a task: Cay runs it in the background, and every permission request, question and plan comes to the island to answer. A Rust core on Tauri 2 with a React front end; the installer is about 1.5 MB.",
@@ -124,6 +126,7 @@ export const PROJECTS: Project[] = [
   {
     id: "apperio-sdk",
     slug: "apperio-sdk",
+    hue: 160,
     name: "Apperio SDK",
     description: "Full-stack monitoring toolkit with auto error capture, PII redaction, and distributed tracing.",
     longDescription: "A lightweight TypeScript SDK for the Apperio observability platform. Captures logs, metrics, and exceptions in real time with structured logging, context-based tracing across distributed services, automatic PII redaction (emails, credit cards, SSNs), Web Vitals tracking, and offline queue support. Plug-and-play with Next.js, Express.js, and NestJS — reduces setup time by 70%.",
@@ -138,6 +141,7 @@ export const PROJECTS: Project[] = [
   {
     id: "footballseer",
     slug: "footballseer",
+    hue: 120,
     name: "FootballSeer",
     description: "Sports prediction platform that prices every football and basketball market from its own models, with an open track record.",
     longDescription: "FootballSeer prices around 285 football matches a day across 38 leagues, plus basketball across seven (NBA, WNBA, NCAA, G League, NBL, EuroLeague and EuroCup). A Python pipeline refits the models every day and exports JSON; a Next.js front end turns it into 480+ static pages: a match board for every market, value bets, a screener, a bet generator, a matchup predictor, written previews, live scores and a public track record that compares the model with the bookmakers. It runs end to end on GitHub Actions and Vercel for about $0 a month.",
@@ -185,6 +189,7 @@ export const PROJECTS: Project[] = [
   {
     id: "cerebro",
     slug: "cerebro",
+    hue: 265,
     name: "Cerebro",
     description: "AI-assisted surveillance system that detects, alerts on, and records suspicious activity on its own.",
     longDescription: "Cerebro is an AI-assisted surveillance system that autonomously detects, alerts on, and records suspicious activity. I trained the computer vision model and engineered both the backend processing pipeline and the React monitoring dashboard.",
@@ -204,6 +209,7 @@ export const PROJECTS: Project[] = [
   {
     id: "matchai",
     slug: "matchai",
+    hue: 340,
     name: "MatchAI",
     description: "Cross-platform dating app where an LLM acts as a real-time intermediary between matched users.",
     longDescription: "MatchAI is a cross-platform React Native dating app that deploys an LLM as a real-time conversational intermediary between matched users. Contextual AI analysis of each conversation improves communication quality and feeds the app's compatibility scoring.",
@@ -223,6 +229,7 @@ export const PROJECTS: Project[] = [
   {
     id: "fuum",
     slug: "fuum",
+    hue: 10,
     name: "Fuum",
     description: "Multi-platform video sharing app with web, desktop recorder, and backend API.",
     longDescription: "Fuum is a video sharing and recording platform spanning three surfaces: a Next.js web app for browsing and playback, an Electron desktop app with screen recording and webcam capture, and an Express.js backend API handling video processing and delivery. Built with a modern stack prioritising performance and cross-platform consistency.",
@@ -237,6 +244,7 @@ export const PROJECTS: Project[] = [
   {
     id: "vendbite",
     slug: "vendbite",
+    hue: 25,
     name: "VendBite",
     description: "Platform connecting users to curated dining, catering, and delivery services.",
     longDescription: "VendBite is a comprehensive food service platform that connects users with local restaurants, catering services, and delivery options for events and daily dining. Built modular React components for event creation, ticketing, and attendee management. Reduced page load time by 40% via code splitting and lazy loading.",
@@ -251,6 +259,7 @@ export const PROJECTS: Project[] = [
   {
     id: "swiftship",
     slug: "swiftship",
+    hue: 205,
     name: "SwiftShip Logistics",
     description: "Freight forwarding platform with real-time tracking across 150+ countries.",
     longDescription: "SwiftShip Logistics is a comprehensive courier and freight forwarding platform supporting air, ocean, and road freight across 150+ countries. Features real-time shipment tracking, quote requests, customs clearance services, and support for both FCL and LCL shipping. Built with Next.js and Tailwind CSS for a responsive, performance-first experience.",
@@ -265,6 +274,7 @@ export const PROJECTS: Project[] = [
   {
     id: "cloudify",
     slug: "cloudify",
+    hue: 215,
     name: "Cloudify",
     description: "A cloud storage service for storing and sharing files.",
     longDescription: "Cloudify is a full-featured cloud storage platform that enables users to securely store, organize, and share files. Built with modern web technologies and powered by Appwrite for backend services.",
@@ -279,6 +289,7 @@ export const PROJECTS: Project[] = [
   {
     id: "basicons",
     slug: "basicons",
+    hue: 50,
     name: "Basicons",
     description: "800+ WCAG-compliant icons with React and Figma plugin integrations.",
     longDescription: "Basicons is an open-source icon library providing 800+ WCAG-compliant SVG icons for designers and developers. Features React component exports, a Figma plugin, raw SVGs, web font packs, and a custom build pipeline. Used by product teams for consistent, accessible iconography.",
@@ -293,6 +304,7 @@ export const PROJECTS: Project[] = [
   {
     id: "vaultly",
     slug: "vaultly",
+    hue: 285,
     name: "Vaultly",
     description: "Crypto savings platform with flexible, growth, and max-yield savings plans.",
     longDescription: "Vaultly is a cryptocurrency savings platform where users deposit digital assets and earn interest. Supports USDT (TRC-20 & ERC-20), Bitcoin, and Ethereum with three savings tiers — Flexible (8% APY), Growth (16% APY, 6-month lock), and Maximum (22% APY, 12-month lock). Features a real-time earnings dashboard, daily interest accrual, and 24–48 hour withdrawals.",

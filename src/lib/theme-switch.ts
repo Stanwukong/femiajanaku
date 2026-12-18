@@ -3,14 +3,10 @@ import { playSound } from "@/lib/sound";
 /*
  * Theme switching with a bit of Lagos in it.
  *
- * Light to dark is "NEPA took light": the page flickers twice like a power cut,
- * the generator hums (if sound is on), and dark mode comes on.
- * Dark to light is "Up NEPA!": light floods back in as a circle growing from
- * the button, using the View Transitions API where the browser supports it.
- *
- * Under reduced motion both directions switch instantly. The flicker is two
- * soft dips in under half a second, well inside the three-flashes-a-second
- * limit in WCAG 2.3.1.
+ * Light to dark is "NEPA took light" (the generator hums if sound is on), and
+ * dark to light is "Up NEPA!". Both directions reveal the new theme as a circle
+ * growing from the button, using the View Transitions API where the browser
+ * supports it. Under reduced motion both directions switch instantly.
  */
 
 /** Marks every theme button (there is one per layout: phone, tablet, desktop). */
@@ -26,42 +22,9 @@ function applyClass(theme: Theme) {
   root.style.colorScheme = theme;
 }
 
-function flicker(): Promise<void> {
-  return new Promise((resolve) => {
-    const veil = document.createElement("div");
-    veil.setAttribute("aria-hidden", "true");
-    veil.style.cssText =
-      "position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:#000;opacity:0";
-    document.body.appendChild(veil);
-    const anim = veil.animate(
-      [
-        { opacity: 0, offset: 0 },
-        { opacity: 0.55, offset: 0.18 },
-        { opacity: 0.08, offset: 0.36 },
-        { opacity: 0.6, offset: 0.62 },
-        { opacity: 0.2, offset: 0.8 },
-        { opacity: 0.85, offset: 1 },
-      ],
-      { duration: 460, easing: "linear", fill: "forwards" }
-    );
-    anim.onfinish = () => {
-      resolve();
-      // Fade the veil off once the dark theme is underneath it.
-      requestAnimationFrame(() => {
-        const out = veil.animate([{ opacity: 0.85 }, { opacity: 0 }], {
-          duration: 260,
-          easing: "ease-out",
-          fill: "forwards",
-        });
-        out.onfinish = () => veil.remove();
-      });
-    };
-  });
-}
-
 /**
  * Switch theme from `current` to the other one. `setTheme` is next-themes'
- * setter, called so the choice persists. `origin` is where the light-up
+ * setter, called so the choice persists. `origin` is where the reveal
  * circle starts; it defaults to the theme button.
  */
 export async function switchTheme(
@@ -82,14 +45,8 @@ export async function switchTheme(
     return;
   }
 
-  if (next === "dark") {
-    playSound("hum");
-    await flicker();
-    commit();
-    return;
-  }
-
-  playSound("toggle");
+  // Going dark, the generator hums (only if sound is on).
+  playSound(next === "dark" ? "hum" : "toggle");
   type VTDocument = Document & {
     startViewTransition?: (cb: () => void) => { ready: Promise<void> };
   };

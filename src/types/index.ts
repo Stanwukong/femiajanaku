@@ -12,6 +12,8 @@ export interface Project {
   screens?: string[];
   /** Short muted loop (mp4/webm). Plays only while the card is on screen. */
   video?: string;
+  /** Hue (0-360) for the card's glow and border. Derived from the slug when omitted. */
+  hue?: number;
   tags: string[];
   stack: string[];
   role: string;
