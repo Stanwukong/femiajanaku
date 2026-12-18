@@ -65,7 +65,8 @@ export function Navbar() {
 
             {/* Sound, theme, menu. Phones and tablets share this bar; desktop uses the left rail. */}
             <div className="flex items-center gap-2">
-              <SoundToggle />
+              {/* On phones the sound toggle moves into the menu, to leave room for the island. */}
+              <SoundToggle className="hidden sm:flex" />
               <ThemeToggle />
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}

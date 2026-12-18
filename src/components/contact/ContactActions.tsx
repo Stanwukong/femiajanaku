@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Calendar, Check, Copy, Mail } from "lucide-react";
 import { SITE } from "@/data/site";
 import { cn } from "@/lib/utils";
+import { islandStatus } from "@/lib/island-bus";
+import { playSound } from "@/lib/sound";
 
 const button =
   "inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-ring";
@@ -29,6 +31,8 @@ export function ContactActions() {
       return;
     }
     setCopied(true);
+    playSound("copy");
+    islandStatus({ id: "copy", text: "Email copied", icon: "check", ttl: 1800 });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1500);
   };

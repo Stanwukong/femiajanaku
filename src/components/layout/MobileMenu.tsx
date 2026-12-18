@@ -5,6 +5,7 @@ import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import { Github, Twitter, Instagram, Linkedin } from "lucide-react";
 import { SectionLink } from "./SectionLink";
+import { SoundToggle } from "@/components/ui/SoundToggle";
 import { NAV_ITEMS, SOCIAL_LINKS } from "@/data/navigation";
 import { useActiveSection } from "@/hooks/useActiveSection";
 import { cn } from "@/lib/utils";
@@ -68,7 +69,8 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
     <div
       ref={menuRef}
       className={cn(
-        "fixed inset-0 z-50 md:hidden transition-all duration-500",
+        // Phones and tablets: the top bar (and this menu) are replaced by the left rail at lg.
+        "fixed inset-0 z-50 lg:hidden transition-all duration-500",
         isOpen ? "pointer-events-auto" : "pointer-events-none"
       )}
       role="dialog"
@@ -146,6 +148,12 @@ export function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
                 </a>
               );
             })}
+          </div>
+
+          {/* Sound lives here on phones, where the top bar is busy with the island. */}
+          <div className="menu-item mt-8 flex items-center gap-3 text-sm text-muted-foreground sm:hidden">
+            <SoundToggle />
+            Interface sounds
           </div>
         </div>
       </div>

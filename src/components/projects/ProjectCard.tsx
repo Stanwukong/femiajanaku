@@ -13,6 +13,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <Link
       href={`/projects/${project.slug}`}
+      data-island-status={`Viewing ${project.name}`}
       className={cn(
         "project-card group block rounded-lg border border-border overflow-hidden",
         "bg-card hover:border-accent/50 transition-all duration-300",

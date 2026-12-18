@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { switchTheme } from "@/lib/theme-switch";
 import { isSoundEnabled } from "@/lib/sound";
 import { toggleSound } from "@/components/ui/SoundToggle";
+import { toggleIsland } from "@/lib/island-bus";
 
 interface Shortcut {
   keys: string[];
@@ -56,6 +57,8 @@ export function KeyboardShortcuts() {
     (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditable(e.target)) return;
+      // A focused game keeps its own keys.
+      if (e.target instanceof HTMLElement && e.target.closest("[data-capture-keys]")) return;
 
       // "?" (Shift + /) toggles the cheat sheet.
       if (e.key === "?") {
@@ -86,6 +89,10 @@ export function KeyboardShortcuts() {
       } else if (key === "t") {
         e.preventDefault();
         switchTheme(resolvedTheme, setTheme);
+      } else if (key === "g") {
+        e.preventDefault();
+        setOpen(false);
+        toggleIsland();
       } else if (key === "s") {
         e.preventDefault();
         toggleSound(isSoundEnabled());
@@ -119,6 +126,7 @@ export function KeyboardShortcuts() {
     { keys: ["F"], label: "Toggle fullscreen" },
     { keys: ["T"], label: "Toggle theme" },
     { keys: ["S"], label: "Toggle sound" },
+    { keys: ["G"], label: "Open or close the games island" },
     { keys: ["?"], label: "Toggle this help" },
     { keys: ["Esc"], label: "Close this help" },
   ];
