@@ -6,8 +6,9 @@ import type { Evidence } from "./roleFit";
  * steps" shown above it, then the text, then any links. Free-text questions are
  * routed by keyword; anything unrecognised gets an honest fallback.
  *
- * TODO(femi): review every answer below. Phase 4b replaces these with a model
- * reading your CV, behind the same Answer shape.
+ * These are now the fallback: /api/ask answers with Claude, and the panel
+ * uses these only when the model isn't available.
+ * TODO(femi): review every answer below.
  */
 
 export interface Answer {

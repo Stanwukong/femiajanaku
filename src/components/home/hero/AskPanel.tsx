@@ -28,6 +28,31 @@ interface Run {
   answer: Answer;
   matches?: FitMatch[];
   finished: boolean;
+  /** Answered by the model (true) or from the scripted answers (false). */
+  live: boolean;
+}
+
+/** Turn site paths the model mentions (/projects/apperio, /resume) into links. */
+function Linkified({ text, onNavigate }: { text: string; onNavigate: () => void }) {
+  const parts = text.replace(/\*\*|__/g, "").split(/(\/(?:projects\/[a-z0-9-]+|resume)\b)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <Link
+            key={i}
+            href={part}
+            onClick={onNavigate}
+            className="text-amber-300 underline decoration-amber-300/40 underline-offset-2 hover:text-amber-200"
+          >
+            {part}
+          </Link>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
 }
 
 const STEP_MS = 420;
@@ -130,6 +155,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         answer,
         matches,
         finished: false,
+        live: false,
       };
 
       if (reduced) {
@@ -175,6 +201,73 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     [reduced]
   );
 
+  /**
+   * Ask the model (POST /api/ask) and stream its answer in. If the route isn't
+   * available (no key, over the limit, offline), fall back to the scripted
+   * answer so the panel always says something useful.
+   */
+  const live = useCallback(
+    async (q: string, payload: { mode: "ask" | "fit"; question?: string; jd?: string }, fallback: Answer, steps: string[], matches?: FitMatch[]) => {
+      const my = ++runId.current;
+      const alive = () => runId.current === my;
+      setRun({
+        question: q,
+        steps: steps.map((name) => ({ name, done: false })),
+        typed: [],
+        answer: { steps, text: [], links: fallback.links },
+        matches,
+        finished: false,
+        live: true,
+      });
+
+      let res: Response | undefined;
+      try {
+        res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        // offline: fall through to the scripted answer
+      }
+      if (!alive()) return;
+      if (!res?.ok || !res.body) {
+        stream(q, fallback, matches);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let text = "";
+      let first = true;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (!alive()) {
+          reader.cancel().catch(() => {});
+          return;
+        }
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        const paragraphs = text.trim().split(/\n{2,}/);
+        const wasFirst = first;
+        first = false;
+        setRun((r) =>
+          r && {
+            ...r,
+            steps: wasFirst ? r.steps.map((s) => ({ ...s, done: true })) : r.steps,
+            typed: paragraphs,
+          },
+        );
+      }
+      if (!text.trim()) {
+        stream(q, fallback, matches);
+        return;
+      }
+      setRun((r) => r && { ...r, steps: r.steps.map((s) => ({ ...s, done: true })), finished: true });
+    },
+    [stream],
+  );
+
   const ask = (pid: PresetId, label: string) => {
     if (pid === "fit") {
       runId.current++;
@@ -183,7 +276,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
       return;
     }
     setMode("ask");
-    stream(label, presetAnswer(pid));
+    live(label, { mode: "ask", question: label }, presetAnswer(pid), ["read_cv"]);
   };
 
   const onAsk = (e: React.FormEvent) => {
@@ -193,14 +286,20 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     setQuestion("");
     const pid = routeQuestion(q);
     if (pid === "fit") return ask("fit", q);
-    stream(q, pid ? presetAnswer(pid) : FALLBACK);
+    live(q, { mode: "ask", question: q.slice(0, 500) }, pid ? presetAnswer(pid) : FALLBACK, ["read_cv"]);
   };
 
   const onFit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!jd.trim()) return;
     const { answer, matches } = fitAnswer(jd);
-    stream("Is he a fit for this role?", answer, matches);
+    live(
+      "Is he a fit for this role?",
+      { mode: "fit", jd: jd.slice(0, 8000) },
+      answer,
+      ["read_jd", "read_cv", "compare"],
+      matches,
+    );
   };
 
   return (
@@ -255,7 +354,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         {mode === "fit" && (
           <form onSubmit={onFit} className="mt-4 space-y-2">
             <label htmlFor={`${id}-jd`} className="block text-xs text-neutral-400">
-              Paste the job description. It stays in your browser and isn&apos;t saved.
+              Paste the job description. It&apos;s sent to Claude to compare with my CV, and it isn&apos;t stored.
             </label>
             <textarea
               ref={jdRef}
@@ -297,7 +396,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
             </ol>
             <div className="space-y-2 leading-relaxed text-neutral-100">
               {run.typed.map((t, i) => (
-                <p key={i}>{t}</p>
+                <p key={i}>{run.live ? <Linkified text={t} onNavigate={onClose} /> : t}</p>
               ))}
             </div>
 
@@ -362,8 +461,11 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
           <CornerDownLeft className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
-      {/* TODO(femi): swap for "Answers by Claude, reading my CV" once the model is live. */}
-      <p className="px-4 pb-3 text-[11px] text-neutral-400">Answers I wrote myself, for now.</p>
+      <p className="px-4 pb-3 text-[11px] text-neutral-400">
+        {run && !run.live
+          ? "Claude isn't available right now, so this is an answer I wrote myself."
+          : "Answers by Claude, reading my CV and projects. It can make mistakes."}
+      </p>
     </div>
   );
 }
