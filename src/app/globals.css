@@ -39,6 +39,8 @@
     --section-gap: clamp(4rem, 10vh, 8rem);
     --content-max: 1200px;
     --content-padding: clamp(1rem, 4vw, 2rem);
+    /* Width of the desktop left rail (lg and up). */
+    --rail-w: 14rem;
 
     /* Motion tokens (CSS equivalents) */
     --ease-default: cubic-bezier(0.33, 1, 0.68, 1);
@@ -215,6 +217,14 @@
 @keyframes vt-fade-in {
   from { opacity: 0; transform: translateY(4px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Theme switch: the new theme is revealed as a growing circle (theme-switch.ts).
+   Turn off the page-navigation crossfade above while it runs. */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* Blinking caret for the hero command tile */

@@ -5,8 +5,9 @@ import type { NavItem, SocialLink } from "@/types";
  * `sectionId` is the DOM id used for smooth scrolling and scroll-spy.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { path: "/", sectionId: "home", label: "Home" },
+  { path: "/#work", sectionId: "work", label: "Work" },
   { path: "/#about", sectionId: "about", label: "About" },
+  { path: "/#experience", sectionId: "experience", label: "Experience" },
   { path: "/#projects", sectionId: "projects", label: "Projects" },
   { path: "/#contact", sectionId: "contact", label: "Contact" },
 ];

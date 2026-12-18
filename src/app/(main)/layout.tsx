@@ -3,6 +3,8 @@ import { Footer } from "@/components/layout/Footer";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { HashScroll } from "@/components/layout/HashScroll";
 import { ScrollRail } from "@/components/layout/ScrollRail";
+import { LeftRail } from "@/components/layout/LeftRail";
+import { TopControls } from "@/components/layout/TopControls";
 
 export default function MainLayout({
   children,
@@ -13,11 +15,16 @@ export default function MainLayout({
     <SmoothScroll>
       <HashScroll />
       <Navbar />
+      <LeftRail />
+      <TopControls />
       <ScrollRail />
-      <main id="main-content" className="min-h-screen pt-16">
+      {/* On desktop the content sits to the right of the left rail. */}
+      <main id="main-content" className="min-h-screen pt-16 lg:pl-[var(--rail-w)] lg:pt-6">
         {children}
       </main>
-      <Footer />
+      <div className="lg:pl-[var(--rail-w)]">
+        <Footer />
+      </div>
     </SmoothScroll>
   );
 }

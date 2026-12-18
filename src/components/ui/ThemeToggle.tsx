@@ -2,26 +2,50 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { Sun, Moon } from "lucide-react";
+import { Lightbulb, LightbulbOff } from "lucide-react";
+import { switchTheme } from "@/lib/theme-switch";
+import { cn } from "@/lib/utils";
 
-export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+/**
+ * Round theme button. In light mode it reads as a bulb that's on ("NEPA took
+ * light" turns it off); in dark mode it's off, and pressing it brings the light
+ * back. The labels stay plain for screen readers.
+ */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
-
   useEffect(() => setMounted(true), []);
 
-  if (!mounted) {
-    return <button className="w-9 h-9" aria-label="Toggle theme" />;
-  }
+  const base = cn(
+    "relative flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 backdrop-blur-sm",
+    "text-muted-foreground transition-[color,background-color,transform] duration-150 hover:bg-muted hover:text-foreground active:scale-[0.94] focus-ring",
+    className
+  );
+
+  // Same box before mount, so nothing shifts.
+  if (!mounted) return <span className={base} aria-hidden="true" />;
+
+  const isDark = resolvedTheme === "dark";
 
   return (
     <button
-      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-muted transition-colors duration-200 focus-ring"
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+      data-theme-toggle=""
+      type="button"
+      onClick={(e) =>
+        switchTheme(resolvedTheme, setTheme, {
+          x: e.clientX || e.currentTarget.getBoundingClientRect().left + 18,
+          y: e.clientY || e.currentTarget.getBoundingClientRect().top + 18,
+        })
+      }
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      data-tooltip={isDark ? "Up NEPA! Bring the light back" : "NEPA took light"}
+      className={base}
     >
-      <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-      <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+      {isDark ? (
+        <LightbulbOff className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <Lightbulb className="h-4 w-4" aria-hidden="true" />
+      )}
     </button>
   );
 }

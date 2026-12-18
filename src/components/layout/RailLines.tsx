@@ -14,6 +14,7 @@ interface RailLinesProps {
   activeId: string;
   ariaLabel: string;
   onSelect: (item: RailItem) => void;
+  className?: string;
 }
 
 /**
@@ -22,13 +23,13 @@ interface RailLinesProps {
  * focusing any line widens it and reveals the section's name, and the whole row
  * is a link that jumps there. Desktop-only — it's a pointer/keyboard affordance.
  */
-export function RailLines({ items, activeId, ariaLabel, onSelect }: RailLinesProps) {
+export function RailLines({ items, activeId, ariaLabel, onSelect, className }: RailLinesProps) {
   if (items.length < 2) return null;
 
   return (
     <nav
       aria-label={ariaLabel}
-      className="fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 md:block"
+      className={cn("fixed right-6 top-1/2 z-40 hidden -translate-y-1/2 md:block", className)}
     >
       <ul className="flex flex-col items-end gap-4">
         {items.map((item) => {

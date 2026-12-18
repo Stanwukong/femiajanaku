@@ -1,12 +1,12 @@
 import { Space_Grotesk, Inter, JetBrains_Mono, Caveat } from "next/font/google";
 
-// "optional": the headline is the first thing painted, and swapping fonts under
-// it re-wraps the lines (layout shift). The font is preloaded, so it is usually
-// ready in time; on a slow first visit the metric-matched fallback stays for
-// that page load and Space Grotesk is used from cache afterwards.
+// "block": headings wait briefly for Space Grotesk (it is preloaded) instead of
+// painting in a fallback and swapping, which re-wraps the hero headline and
+// shows up as layout shift. "optional" avoided the shift too, but often left
+// first visits in the fallback font. Body text (Inter) still swaps.
 export const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  display: "optional",
+  display: "block",
   variable: "--font-display",
 });
 

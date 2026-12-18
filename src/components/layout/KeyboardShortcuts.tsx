@@ -10,6 +10,9 @@ import { useScrollToSection } from "@/hooks/useScrollToSection";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { OPEN_SHORTCUTS_EVENT } from "@/components/layout/ShortcutsHint";
 import { cn } from "@/lib/utils";
+import { switchTheme } from "@/lib/theme-switch";
+import { isSoundEnabled } from "@/lib/sound";
+import { toggleSound } from "@/components/ui/SoundToggle";
 
 interface Shortcut {
   keys: string[];
@@ -82,7 +85,10 @@ export function KeyboardShortcuts() {
         setOpen(false);
       } else if (key === "t") {
         e.preventDefault();
-        setTheme(resolvedTheme === "dark" ? "light" : "dark");
+        switchTheme(resolvedTheme, setTheme);
+      } else if (key === "s") {
+        e.preventDefault();
+        toggleSound(isSoundEnabled());
       }
     },
     [open, goToSection, toggleFullscreen, setTheme, resolvedTheme]
@@ -112,6 +118,7 @@ export function KeyboardShortcuts() {
     })),
     { keys: ["F"], label: "Toggle fullscreen" },
     { keys: ["T"], label: "Toggle theme" },
+    { keys: ["S"], label: "Toggle sound" },
     { keys: ["?"], label: "Toggle this help" },
     { keys: ["Esc"], label: "Close this help" },
   ];
@@ -124,7 +131,8 @@ export function KeyboardShortcuts() {
         onClick={() => setOpen(true)}
         aria-label="Show keyboard shortcuts"
         data-cursor="pointer"
-        className="fixed bottom-6 left-6 z-40 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground shadow-sm backdrop-blur-md transition-colors hover:border-accent/50 hover:text-foreground md:flex"
+        // Tablet only: phones have no keyboard, and on desktop the left rail has this button.
+        className="fixed bottom-6 left-6 z-40 hidden h-9 w-9 items-center justify-center rounded-full border border-border bg-background/80 text-muted-foreground shadow-sm backdrop-blur-md transition-colors hover:border-accent/50 hover:text-foreground md:flex lg:hidden"
       >
         <Keyboard className="h-4 w-4" aria-hidden="true" />
       </button>

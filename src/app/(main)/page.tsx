@@ -28,14 +28,20 @@ export default function HomePage() {
       <JsonLd data={personJsonLd} />
       <div id="home" className="scroll-mt-16">
         <Hero />
+      </div>
+
+      <div id="work" className="scroll-mt-16">
         <Capabilities />
       </div>
 
       <div id="about" className="scroll-mt-16">
         <Bio />
         <Skills />
-        <Timeline />
         <SpotifyPlayer />
+      </div>
+
+      <div id="experience" className="scroll-mt-16">
+        <Timeline />
       </div>
 
       <div id="projects" className="scroll-mt-16">

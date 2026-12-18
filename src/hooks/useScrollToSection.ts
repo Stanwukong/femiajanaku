@@ -20,7 +20,9 @@ export function useScrollToSection() {
       const target = isTop ? document.body : document.getElementById(sectionId);
       if (!target) return false;
 
-      const offset = isTop ? 0 : -NAV_OFFSET;
+      // Below lg there's a fixed 64px top bar; on desktop only a little air.
+      const navOffset = window.innerWidth >= 1024 ? 24 : NAV_OFFSET;
+      const offset = isTop ? 0 : -navOffset;
 
       if (lenis) {
         lenis.scrollTo(isTop ? 0 : target, { offset });
