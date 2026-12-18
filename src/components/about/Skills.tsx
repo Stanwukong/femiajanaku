@@ -40,7 +40,7 @@ export function Skills() {
         ScrollTrigger.refresh();
       }, sectionRef);
       return () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => clearTimeout(timeout);
   }, []);

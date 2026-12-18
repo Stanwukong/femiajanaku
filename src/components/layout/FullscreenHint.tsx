@@ -106,7 +106,7 @@ export function FullscreenHint() {
         <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[0.7rem] text-foreground">
           F
         </kbd>{" "}
-        for the full view —{" "}
+        for the full view,{" "}
         <button
           type="button"
           onClick={handleEnter}

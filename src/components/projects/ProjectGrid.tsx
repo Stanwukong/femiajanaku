@@ -46,7 +46,7 @@ export function ProjectGrid() {
       }, sectionRef);
 
       return () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => clearTimeout(timeout);
   }, []);

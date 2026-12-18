@@ -3,10 +3,8 @@ import { ViewTransitions } from "next-view-transitions";
 import { ThemeProvider } from "next-themes";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { spaceGrotesk, inter, jetbrainsMono } from "@/lib/fonts";
+import { spaceGrotesk, inter, jetbrainsMono, caveat } from "@/lib/fonts";
 import { NoiseOverlay } from "@/components/ui/NoiseOverlay";
-import { CustomCursor } from "@/components/ui/CustomCursor";
-import { Preloader } from "@/components/layout/Preloader";
 import { FullscreenHint } from "@/components/layout/FullscreenHint";
 import { KeyboardShortcuts } from "@/components/layout/KeyboardShortcuts";
 import { ApperioProvider } from "@/components/layout/ApperioProvider";
@@ -59,7 +57,7 @@ export default function RootLayout({
     <ViewTransitions>
       <html
         lang="en"
-        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${caveat.variable}`}
         suppressHydrationWarning
       >
         <body>
@@ -69,10 +67,8 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
-            <Preloader />
             <FullscreenHint />
             <KeyboardShortcuts />
-            <CustomCursor />
             <NoiseOverlay />
             {children}
           </ThemeProvider>

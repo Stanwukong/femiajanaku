@@ -23,7 +23,7 @@ interface ScrollRevealOptions {
  * to a section and mark the children that should rise in with `data-reveal`.
  *
  * Reduced-motion-safe (skips entirely) and scoped via gsap.context so it cleans
- * up after itself. The 900ms delay lets the page-transition overlay clear first.
+ * up after itself.
  */
 export function useScrollReveal<T extends HTMLElement = HTMLElement>({
   selector = "[data-reveal]",
@@ -61,7 +61,7 @@ export function useScrollReveal<T extends HTMLElement = HTMLElement>({
         ScrollTrigger.refresh();
       }, ref);
       return () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => clearTimeout(timeout);
   }, [selector, start, y, stagger]);

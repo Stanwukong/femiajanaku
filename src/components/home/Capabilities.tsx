@@ -3,7 +3,6 @@
 import { useRef, useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import { useReducedMotion } from "@/hooks/useReducedMotion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cn } from "@/lib/utils";
@@ -39,62 +38,12 @@ const CAPABILITIES: Capability[] = [
       "I build interfaces that feel good to use without sacrificing performance. Motion has a purpose, and I make sure it still feels smooth on the hardware people actually use.",
     stack: ["GSAP", "Framer motion", "Core Web Vitals", "A11y", "Apperio"],
   },
-  {
-    id: "trading",
-    title: "Trading Systems",
-    summary:
-      "I build automated trading systems end to end: signal logic, risk management and live execution, plus the tooling that parses raw backtest reports into equity curves and trade journals. The test is whether a signal still holds on data it hasn’t seen, not whether it looks good on a chart.",
-    stack: ["MQL5", "Pine Script", "pandas", "Backtesting"],
-  },
 ];
-
-/** Jagged upward line — draws itself when the trading row opens. */
-const SPARKLINE_PATH =
-  "M 2 42 L 18 36 L 30 40 L 44 26 L 56 31 L 70 17 L 82 23 L 96 12 L 110 18 L 124 8 L 140 13 L 158 3";
-
-function Sparkline({ active, animate }: { active: boolean; animate: boolean }) {
-  const drawn = active || !animate;
-
-  return (
-    <svg
-      viewBox="0 0 160 48"
-      className="w-36 h-11 shrink-0 text-accent"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d={SPARKLINE_PATH}
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        style={{
-          strokeDasharray: 340,
-          strokeDashoffset: drawn ? 0 : 340,
-          transition: animate
-            ? "stroke-dashoffset 1.1s var(--ease-default)"
-            : undefined,
-        }}
-      />
-      <circle
-        cx={158}
-        cy={3}
-        r={3}
-        fill="currentColor"
-        style={{
-          opacity: drawn ? 1 : 0,
-          transition: animate ? "opacity 300ms 900ms linear" : undefined,
-        }}
-      />
-    </svg>
-  );
-}
 
 export function Capabilities() {
   const sectionRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
-  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     if (!sectionRef.current) return;
@@ -124,7 +73,7 @@ export function Capabilities() {
         ScrollTrigger.refresh();
       }, sectionRef);
       return () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => clearTimeout(timeout);
   }, []);
@@ -140,7 +89,7 @@ export function Capabilities() {
           What I build
         </p>
         <h2 className="text-h2 mb-12">
-          Systems that do the hard work. 
+          Systems that do the hard work.
           <br />
           Interfaces that{" "}
           <span className="text-accent">stay out of the way.</span>
@@ -234,10 +183,6 @@ export function Capabilities() {
                           ))}
                         </div>
                       </div>
-
-                      {capability.id === "trading" && (
-                        <Sparkline active={isOpen} animate={!reducedMotion} />
-                      )}
                     </div>
                   </div>
                 </div>

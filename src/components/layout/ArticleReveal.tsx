@@ -11,8 +11,7 @@ gsap.registerPlugin(ScrollTrigger);
  * beat as the home sections: elements marked `data-animate="entrance"` rise in,
  * batched so a run of them staggers together as it scrolls into view.
  *
- * Mount once per detail page. Reduced-motion-safe; the 900ms delay lets the
- * page-transition overlay clear first. The outer <article> is left untouched so
+ * Mount once per detail page. Reduced-motion-safe. The outer <article> is left untouched so
  * only its blocks animate, not the whole page as one.
  */
 export function ArticleReveal() {
@@ -46,7 +45,7 @@ export function ArticleReveal() {
 
       // Store for cleanup.
       cleanup = () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => {
       clearTimeout(timeout);

@@ -40,7 +40,7 @@ export function Timeline() {
         ScrollTrigger.refresh();
       }, sectionRef);
       return () => ctx.revert();
-    }, 900);
+    }, 0);
 
     return () => clearTimeout(timeout);
   }, []);
@@ -88,7 +88,7 @@ export function Timeline() {
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-2">
                     <h3 className="font-display font-semibold">{entry.title}</h3>
                     <span className="text-xs text-muted-foreground">
-                      {entry.startDate} — {entry.endDate}
+                      {entry.startDate} to {entry.endDate}
                     </span>
                   </div>
                   <p className="text-sm text-accent font-medium mb-2">

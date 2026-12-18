@@ -4,6 +4,7 @@ import { FileText } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { BookingCard } from "@/components/contact/BookingCard";
+import { ContactActions } from "@/components/contact/ContactActions";
 import { SITE } from "@/data/site";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
@@ -30,6 +31,9 @@ export function ContactSection() {
             I&apos;m looking for a full-time fullstack or AI engineering role, remote
             or in Lagos. Send a note about the role, book a call, or grab my CV below.
           </p>
+          <div className="mt-8">
+            <ContactActions />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8" data-reveal>

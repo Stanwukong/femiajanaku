@@ -53,7 +53,7 @@ export const personJsonLd = {
       jobTitle: SITE.title,
       description: SITE.description,
       url: SITE.url,
-      image: `${SITE.url}/ProfilePic.jpeg`,
+      image: `${SITE.url}/opengraph-image`,
       address: {
         "@type": "PostalAddress",
         addressLocality: "Lagos",

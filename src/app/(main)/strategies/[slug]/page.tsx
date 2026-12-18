@@ -26,12 +26,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const strategy = STRATEGIES.find((s) => s.slug === slug);
   if (!strategy) return { title: "Strategy Not Found" };
 
-  return pageMetadata({
-    title: `${strategy.name} — ${strategy.platform}`,
-    description: strategy.tagline,
-    path: `/strategies/${strategy.slug}`,
-    type: "article",
-  });
+  // Kept live so links in older CVs still work, but hidden from search and
+  // from the site itself.
+  return {
+    ...pageMetadata({
+      title: `${strategy.name}, ${strategy.platform}`,
+      description: strategy.tagline,
+      path: `/strategies/${strategy.slug}`,
+      type: "article",
+    }),
+    robots: { index: false, follow: false },
+  };
 }
 
 /** "$10,000" -> 10000, so the chart can draw the starting-deposit reference. */
@@ -69,12 +74,12 @@ export default async function StrategyPage({ params }: Props) {
       <CaseStudyRail items={railItems} />
       <Container size="lg">
         <Link
-          href="/#trading"
+          href="/"
           className="focus-ring mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors duration-200 hover:text-foreground"
           data-animate="entrance"
         >
           <ArrowLeft className="h-4 w-4" />
-          All strategies
+          Back home
         </Link>
 
         {/* Header */}

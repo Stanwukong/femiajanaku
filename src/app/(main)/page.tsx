@@ -6,15 +6,13 @@ import { Skills } from "@/components/about/Skills";
 import { Timeline } from "@/components/about/Timeline";
 import { SpotifyPlayer } from "@/components/about/SpotifyPlayer";
 import { ProjectGrid } from "@/components/projects/ProjectGrid";
-import { StrategyGrid } from "@/components/trading/StrategyGrid";
-import { STRATEGIES, toCardData } from "@/data/strategies";
 import { ContactSection } from "@/components/contact/ContactSection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { personJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   description:
-    "Femi Ajanaku — Fullstack & AI Engineer based in Lagos, Nigeria. About, projects, and contact, all on one page.",
+    "Femi Ajanaku, a fullstack and AI engineer based in Lagos, Nigeria. About, projects and contact, all on one page.",
   alternates: {
     canonical: "/",
   },
@@ -42,10 +40,6 @@ export default function HomePage() {
 
       <div id="projects" className="scroll-mt-16">
         <ProjectGrid />
-      </div>
-
-      <div id="trading" className="scroll-mt-16">
-        <StrategyGrid strategies={STRATEGIES.map(toCardData)} />
       </div>
 
       <div id="contact" className="scroll-mt-16">

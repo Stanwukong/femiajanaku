@@ -50,12 +50,6 @@ export const SKILLS: Skill[] = [
   { name: "CI/CD Pipelines", category: "devops" },
   { name: "Linux", category: "devops" },
   { name: "Serverless Architecture", category: "devops" },
-  // Algorithmic Trading
-  { name: "MQL5 (MetaTrader)", category: "trading" },
-  { name: "Pine Script (TradingView)", category: "trading" },
-  { name: "Strategy Backtesting", category: "trading" },
-  { name: "Signal Logic", category: "trading" },
-  { name: "Automated Execution", category: "trading" },
   // Testing & Practices
   { name: "Jest", category: "testing" },
   { name: "Unit & Integration Testing", category: "testing" },
@@ -69,8 +63,6 @@ export const SKILLS: Skill[] = [
   { name: "Python", category: "languages" },
   { name: "TypeScript", category: "languages" },
   { name: "Shell Script", category: "languages" },
-  { name: "MQL5", category: "languages" },
-  { name: "Pine Script", category: "languages" },
 ];
 
 export const SKILL_CATEGORIES = [
@@ -81,7 +73,6 @@ export const SKILL_CATEGORIES = [
   { key: "devops", label: "Cloud & DevOps" },
   { key: "testing", label: "Testing & Practices" },
   { key: "languages", label: "Languages" },
-  { key: "trading", label: "Algorithmic Trading" },
 ] as const;
 
 export const STATS = [

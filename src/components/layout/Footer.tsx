@@ -7,35 +7,8 @@ import { SITE } from "@/data/site";
 export function Footer() {
   return (
     <footer className="border-t border-border">
-      {/* CTA Section */}
-      <Container size="lg" className="py-[var(--section-gap)]">
-        <div className="space-y-6">
-          <h2 className="text-h1 font-display">
-            Let&apos;s work
-            <br />
-            <span className="text-accent">together.</span>
-          </h2>
-          <div className="flex flex-wrap gap-4">
-            <a
-              href={`mailto:${SITE.email}`}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-foreground text-background rounded-full text-sm font-medium hover:bg-accent hover:text-accent-foreground transition-colors duration-200 focus-ring"
-            >
-              Send an email
-            </a>
-            <a
-              href={SITE.calUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 border border-border rounded-full text-sm font-medium hover:bg-muted transition-colors duration-200 focus-ring"
-            >
-              Book a call
-            </a>
-          </div>
-        </div>
-      </Container>
-
       {/* Links Section */}
-      <Container size="lg" className="py-8 border-t border-border">
+      <Container size="lg" className="py-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Navigation */}
           <div>
@@ -82,9 +55,6 @@ export function Footer() {
               Site
             </p>
             <p className="text-sm text-muted-foreground">
-              Built with Next.js, Tailwind CSS, and GSAP.
-            </p>
-            <p className="text-sm text-muted-foreground mt-1">
               Deployed on Vercel.
             </p>
             <div className="mt-4">
@@ -94,13 +64,26 @@ export function Footer() {
         </div>
       </Container>
 
+      {/* Display wordmark. The name is already on the page, so this is decorative. */}
+      <Container size="lg" className="overflow-hidden pt-10">
+        <p
+          aria-hidden="true"
+          className="select-none whitespace-nowrap font-display text-[clamp(2.75rem,10.5vw,9.5rem)] font-bold uppercase leading-[0.85] tracking-[-0.04em]"
+        >
+          Femi Ajanaku
+        </p>
+      </Container>
+
       {/* Bottom Bar */}
       <Container
         size="lg"
         className="py-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2"
       >
         <p className="text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} {SITE.name}. All rights reserved.
+          &copy; {new Date().getFullYear()} {SITE.name}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Built with Next.js, Tailwind CSS and GSAP
         </p>
         <p className="text-xs text-muted-foreground italic">
           {SITE.tagline}

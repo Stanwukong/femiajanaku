@@ -13,6 +13,15 @@ export default {
         display: ["var(--font-display)", "system-ui", "sans-serif"],
         body: ["var(--font-body)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+        hand: ["var(--font-hand)", "cursive"],
+      },
+      // Text in the accent colour uses a darker amber in light mode so it
+      // passes WCAG AA; backgrounds and borders keep the brighter amber.
+      textColor: {
+        accent: {
+          DEFAULT: "hsl(var(--accent-text))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
       },
       colors: {
         background: "hsl(var(--background))",
