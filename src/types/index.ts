@@ -8,6 +8,10 @@ export interface Project {
   url?: string;
   /** Omitted when there is no screenshot we're allowed to show; a typographic cover is drawn instead. */
   image?: string;
+  /** Extra screens after `image`; the card shows small dots to step through them. */
+  screens?: string[];
+  /** Short muted loop (mp4/webm). Plays only while the card is on screen. */
+  video?: string;
   tags: string[];
   stack: string[];
   role: string;
@@ -41,6 +45,8 @@ export interface TimelineEntry {
   description: string;
   isActive: boolean;
   technologies?: string[];
+  /** Where the row links: a case study on this site, or the company's site. */
+  href?: string;
 }
 
 export interface NavItem {

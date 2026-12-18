@@ -1,13 +1,10 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { cn } from "@/lib/utils";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 interface Capability {
   id: string;
@@ -41,48 +38,15 @@ const CAPABILITIES: Capability[] = [
 ];
 
 export function Capabilities() {
-  const sectionRef = useRef<HTMLElement>(null);
+  const sectionRef = useScrollReveal<HTMLElement>({ selector: ".capability-row" });
   const [activeIndex, setActiveIndex] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
-
-  useEffect(() => {
-    if (!sectionRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const timeout = setTimeout(() => {
-      if (!sectionRef.current) return;
-      const ctx = gsap.context(() => {
-        const rows = gsap.utils.toArray<HTMLElement>(".capability-row");
-        if (!rows.length) return;
-
-        gsap.set(rows, { y: 40, opacity: 0 });
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: "top 85%",
-          once: true,
-          onEnter: () => {
-            gsap.to(rows, {
-              y: 0,
-              opacity: 1,
-              duration: 0.7,
-              stagger: 0.1,
-              ease: "power2.out",
-            });
-          },
-        });
-        ScrollTrigger.refresh();
-      }, sectionRef);
-      return () => ctx.revert();
-    }, 0);
-
-    return () => clearTimeout(timeout);
-  }, []);
 
   return (
     <section
       ref={sectionRef}
       className="py-[var(--section-gap)]"
-      data-animate="entrance"
+     
     >
       <Container size="lg">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-4">

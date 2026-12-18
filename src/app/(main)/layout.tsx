@@ -6,6 +6,8 @@ import { ScrollRail } from "@/components/layout/ScrollRail";
 import { LeftRail } from "@/components/layout/LeftRail";
 import { TopControls } from "@/components/layout/TopControls";
 import { IslandLoader } from "@/components/island/IslandLoader";
+import { Spotlight } from "@/components/ui/Spotlight";
+import { CursorTooltip } from "@/components/ui/CursorTooltip";
 
 export default function MainLayout({
   children,
@@ -20,6 +22,8 @@ export default function MainLayout({
       <TopControls />
       <IslandLoader />
       <ScrollRail />
+      <Spotlight />
+      <CursorTooltip />
       {/* On desktop the content sits to the right of the left rail. */}
       <main id="main-content" className="min-h-screen pt-16 lg:pl-[var(--rail-w)] lg:pt-6">
         {children}

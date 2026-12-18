@@ -1,7 +1,6 @@
-import Image from "next/image";
 import { Link } from "next-view-transitions";
 import { ArrowUpRight } from "lucide-react";
-import { ProjectCover } from "@/components/projects/ProjectCover";
+import { ProjectMedia } from "@/components/projects/ProjectMedia";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types";
 
@@ -9,57 +8,52 @@ interface ProjectCardProps {
   project: Project;
 }
 
+/**
+ * The whole card is clickable through the title link's stretched hit area,
+ * which keeps the screen dots inside the media as real, separate buttons.
+ */
 export function ProjectCard({ project }: ProjectCardProps) {
   return (
-    <Link
-      href={`/projects/${project.slug}`}
+    <article
       data-island-status={`Viewing ${project.name}`}
+      data-tooltip="Open case study"
       className={cn(
-        "project-card group block rounded-lg border border-border overflow-hidden",
-        "bg-card hover:border-accent/50 transition-all duration-300",
-        "hover:shadow-lg hover:shadow-accent/5"
+        "project-card group relative rounded-xl border border-border bg-card",
+        "transition-[border-color,box-shadow] duration-300 ease-out",
+        "hover:border-accent/50 hover:shadow-lg hover:shadow-accent/5 focus-within:border-accent/50",
       )}
     >
-      <div
-        className="relative aspect-video overflow-hidden"
-        style={{ viewTransitionName: `project-image-${project.slug}` }}
-      >
-        {project.image ? (
-          <Image
-            src={project.image}
-            alt={project.name}
-            fill
-            className="object-cover group-hover:scale-105 transition-transform duration-500"
-            sizes="(max-width: 768px) 100vw, 50vw"
-          />
-        ) : (
-          <ProjectCover project={project} />
-        )}
-      </div>
+      <ProjectMedia project={project} sizes="(max-width: 768px) 100vw, 50vw" />
       <div className="p-5">
-        <div className="flex items-center justify-between mb-2">
+        <div className="mb-2 flex items-center justify-between">
           <h2
-            className="text-lg font-display font-semibold"
+            className="font-display text-lg font-semibold"
             style={{ viewTransitionName: `project-title-${project.slug}` }}
           >
-            {project.name}
+            <Link
+              href={`/projects/${project.slug}`}
+              className="rounded-sm outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-accent focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-background"
+            >
+              {project.name}
+            </Link>
           </h2>
-          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-300" />
+          <ArrowUpRight
+            aria-hidden="true"
+            className="h-4 w-4 text-muted-foreground transition-[transform,color] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+          />
         </div>
-        <p className="text-sm text-muted-foreground leading-relaxed mb-3">
-          {project.description}
-        </p>
+        <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
         <div className="flex flex-wrap gap-1.5">
           {project.stack.map((tech) => (
             <span
               key={tech}
-              className="px-2 py-0.5 text-xs rounded-full border border-border text-muted-foreground"
+              className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground"
             >
               {tech}
             </span>
           ))}
         </div>
       </div>
-    </Link>
+    </article>
   );
 }

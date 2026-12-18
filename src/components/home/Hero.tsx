@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Container } from "@/components/ui/Container";
+import { playSound } from "@/lib/sound";
 import { NudgeText } from "@/components/home/hero/NudgeText";
 import { ApperioCard } from "@/components/home/hero/ApperioCard";
 import { LagosLine } from "@/components/home/hero/LagosLine";
@@ -26,6 +27,7 @@ export function Hero() {
 
   const closeAsk = useCallback(() => {
     setAskOpen(false);
+    playSound("close");
     tileRef.current?.focus();
   }, []);
 
@@ -53,7 +55,10 @@ export function Hero() {
               <button
                 ref={tileRef}
                 type="button"
-                onClick={() => setAskOpen((v) => !v)}
+                onClick={() => {
+                  playSound(askOpen ? "close" : "open");
+                  setAskOpen((v) => !v);
+                }}
                 aria-label="Ask about Femi"
                 aria-expanded={askOpen}
                 aria-controls={askOpen ? PANEL_ID : undefined}

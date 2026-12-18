@@ -1,130 +1,144 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { TIMELINE } from "@/data/experience";
+import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { cn } from "@/lib/utils";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { TimelineEntry } from "@/types";
 
-gsap.registerPlugin(ScrollTrigger);
+const RESUME_HREF = "/Femi_Ajanaku_CV.pdf";
 
-export function Timeline() {
-  const sectionRef = useRef<HTMLElement>(null);
+function ResumeButton({ className }: { className?: string }) {
+  return (
+    <a
+      href={RESUME_HREF}
+      download
+      data-press=""
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-medium transition-colors duration-200 hover:bg-muted focus-ring",
+        className,
+      )}
+    >
+      Download Resume
+    </a>
+  );
+}
 
-  useEffect(() => {
-    if (!sectionRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const timeout = setTimeout(() => {
-      if (!sectionRef.current) return;
-      const ctx = gsap.context(() => {
-        const entries = gsap.utils.toArray<HTMLElement>(".timeline-entry");
-        if (!entries.length) return;
-
-        gsap.set(entries, { x: -40, opacity: 0 });
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: "top 85%",
-          once: true,
-          onEnter: () => {
-            gsap.to(entries, {
-              x: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.12,
-              ease: "power2.out",
-            });
-          },
-        });
-        ScrollTrigger.refresh();
-      }, sectionRef);
-      return () => ctx.revert();
-    }, 0);
-
-    return () => clearTimeout(timeout);
-  }, []);
+/** One role. The title carries a link whose hit area covers the whole row. */
+function Row({ entry }: { entry: TimelineEntry }) {
+  const external = entry.href?.startsWith("http");
+  const title = (
+    <>
+      {entry.title}
+      <span className="text-muted-foreground">
+        {" "}
+        &middot; <span className="text-accent">{entry.company}</span>
+      </span>
+      {entry.href && (
+        <ArrowUpRight
+          aria-hidden="true"
+          className="ml-1 inline-block h-4 w-4 translate-y-px transition-transform duration-200 ease-out group-hover/row:-translate-y-0.5 group-hover/row:translate-x-0.5 motion-reduce:transition-none"
+        />
+      )}
+    </>
+  );
 
   return (
-    <section ref={sectionRef} className="py-[var(--section-gap)]" data-animate="entrance">
+    <li
+      data-reveal
+      className="group/row relative grid gap-1 rounded-xl p-4 transition-[opacity,background-color,box-shadow] duration-200 ease-out md:grid-cols-[9.5rem_1fr] md:gap-6 md:p-5 lg:hover:bg-card lg:hover:shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)] lg:focus-within:bg-card lg:group-hover/list:opacity-50 lg:hover:!opacity-100 lg:group-focus-within/list:opacity-50 lg:focus-within:!opacity-100 dark:lg:hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)]"
+    >
+      <p className="pt-0.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="tabular-nums">
+          {entry.startDate} to {entry.endDate}
+        </span>
+        {entry.isActive && (
+          <span className="ml-2 inline-flex items-center gap-1 normal-case tracking-normal text-accent md:ml-0 md:mt-1 md:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+            Now
+          </span>
+        )}
+      </p>
+
+      <div>
+        <h3 className="font-display font-semibold leading-snug">
+          {entry.href ? (
+            external ? (
+              <a
+                href={entry.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-sm focus-ring after:absolute after:inset-0 after:rounded-xl"
+                data-tooltip={`Visit ${entry.company}`}
+              >
+                {title}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ) : (
+              <Link
+                href={entry.href}
+                className="rounded-sm focus-ring after:absolute after:inset-0 after:rounded-xl"
+                data-tooltip="Open case study"
+              >
+                {title}
+              </Link>
+            )
+          ) : (
+            title
+          )}
+        </h3>
+        <p className="mt-0.5 text-xs text-muted-foreground">{entry.location}</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{entry.description}</p>
+        {entry.technologies && (
+          <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Tech used">
+            {entry.technologies.map((tech) => (
+              <li
+                key={tech}
+                className="rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent"
+              >
+                {tech}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Experience as a list of rows. On desktop, hovering or focusing a row lifts
+ * it onto a soft card and dims the others, so the eye stays on one role.
+ * Everything is readable without interacting.
+ */
+export function Timeline() {
+  const sectionRef = useScrollReveal<HTMLElement>();
+
+  return (
+    <section ref={sectionRef} className="py-[var(--section-gap)]">
       <Container size="lg">
-        <div className="flex items-center justify-between mb-12">
+        <div className="mb-10 flex items-center justify-between">
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground mb-4">
-              Experience
-            </p>
+            <p className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">Experience</p>
             <h2 className="text-h2">
               Where I&apos;ve <span className="text-accent">worked.</span>
             </h2>
           </div>
-          <a
-            href="/Femi_Ajanaku_CV.pdf"
-            download
-            className="hidden md:inline-flex items-center gap-2 px-5 py-2.5 border border-border rounded-full text-sm font-medium hover:bg-muted transition-colors duration-200 focus-ring"
-          >
-            Download Resume
-          </a>
+          <ResumeButton className="hidden md:inline-flex" />
         </div>
 
-        <div className="relative">
-          {/* Vertical line */}
-          <div className="absolute left-3 top-0 bottom-0 w-px bg-border" aria-hidden="true" />
+        <ol className="group/list -mx-4 md:-mx-5">
+          {TIMELINE.map((entry) => (
+            <Row key={entry.id} entry={entry} />
+          ))}
+        </ol>
 
-          <ol className="space-y-8">
-            {TIMELINE.map((entry) => (
-              <li key={entry.id} className="timeline-entry relative pl-10">
-                {/* Dot */}
-                <div
-                  className={cn(
-                    "absolute left-1.5 top-1.5 w-3 h-3 rounded-full border-2",
-                    entry.isActive
-                      ? "bg-accent border-accent animate-pulse"
-                      : "bg-background border-border"
-                  )}
-                  aria-hidden="true"
-                />
-
-                <div className="p-5 rounded-lg border border-border bg-card hover:border-accent/30 transition-colors duration-200">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-2">
-                    <h3 className="font-display font-semibold">{entry.title}</h3>
-                    <span className="text-xs text-muted-foreground">
-                      {entry.startDate} to {entry.endDate}
-                    </span>
-                  </div>
-                  <p className="text-sm text-accent font-medium mb-2">
-                    {entry.company} &middot; {entry.location}
-                  </p>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {entry.description}
-                  </p>
-                  {entry.technologies && (
-                    <div className="flex flex-wrap gap-1.5 mt-3">
-                      {entry.technologies.map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-2 py-0.5 text-xs rounded-full bg-muted text-muted-foreground"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ol>
+        <div className="mt-8 text-center md:hidden">
+          <ResumeButton />
         </div>
-
-        {/* Mobile resume download */}
-        <div className="mt-8 md:hidden text-center">
-          <a
-            href="/Femi_Ajanaku_CV.pdf"
-            download
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-border rounded-full text-sm font-medium hover:bg-muted transition-colors duration-200 focus-ring"
-          >
-            Download Resume
-          </a>
-        </div>
+        {/* TODO(femi): make sure public/Femi_Ajanaku_CV.pdf is your latest CV. */}
       </Container>
     </section>
   );

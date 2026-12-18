@@ -105,6 +105,27 @@
     opacity: calc(var(--dot-opacity) * 0.45);
   }
 
+  /* Cursor spotlight (components/ui/Spotlight). Softer on light, a touch of
+     warmth on dark. Sits above the dot grid, behind all content. */
+  .spotlight {
+    background: radial-gradient(circle closest-side, hsl(var(--accent) / 0.07), transparent);
+  }
+  .dark .spotlight {
+    background: radial-gradient(circle closest-side, hsl(var(--accent) / 0.06), hsl(0 0% 100% / 0.015) 55%, transparent);
+  }
+
+  /* Press feedback for every button and button-styled link. Uses the
+     standalone `scale` property so it stacks on top of any transform a
+     component already has. Opt out with data-no-press. */
+  button:not([data-no-press]),
+  a[data-press] {
+    transition: scale 120ms var(--ease-default);
+  }
+  button:not([data-no-press]):not(:disabled):active,
+  a[data-press]:active {
+    scale: 0.97;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display), system-ui, sans-serif;
   }
@@ -240,6 +261,8 @@ html.theme-vt::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .caret-blink { animation: none; }
   body::before { transition: none; }
+  button:not([data-no-press]):not(:disabled):active,
+  a[data-press]:active { scale: none; }
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {

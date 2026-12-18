@@ -1,52 +1,15 @@
 "use client";
 
-import { useRef, useEffect } from "react";
 import { Container } from "@/components/ui/Container";
 import { SKILLS, SKILL_CATEGORIES } from "@/data/skills";
 import { cn } from "@/lib/utils";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 export function Skills() {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (!sectionRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const timeout = setTimeout(() => {
-      if (!sectionRef.current) return;
-      const ctx = gsap.context(() => {
-        const groups = gsap.utils.toArray<HTMLElement>(".skill-group");
-        if (!groups.length) return;
-
-        gsap.set(groups, { y: 40, opacity: 0 });
-        ScrollTrigger.create({
-          trigger: sectionRef.current,
-          start: "top 85%",
-          once: true,
-          onEnter: () => {
-            gsap.to(groups, {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.15,
-              ease: "power2.out",
-            });
-          },
-        });
-        ScrollTrigger.refresh();
-      }, sectionRef);
-      return () => ctx.revert();
-    }, 0);
-
-    return () => clearTimeout(timeout);
-  }, []);
+  const sectionRef = useScrollReveal<HTMLElement>({ selector: ".skill-group" });
 
   return (
-    <section ref={sectionRef} className="py-[var(--section-gap)] bg-muted/30" data-animate="entrance">
+    <section ref={sectionRef} className="py-[var(--section-gap)] bg-muted/30">
       <Container size="lg">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-4">
           Skills & tools

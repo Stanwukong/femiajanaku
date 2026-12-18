@@ -22,14 +22,15 @@ interface ScrollRevealOptions {
  * extracted so every section animates in consistently. Attach the returned ref
  * to a section and mark the children that should rise in with `data-reveal`.
  *
- * Reduced-motion-safe (skips entirely) and scoped via gsap.context so it cleans
+ * Restrained by default: an 8px rise over 400ms with a 40ms stagger, once
+ * per section. Reduced-motion-safe (skips entirely, content stays visible) and scoped via gsap.context so it cleans
  * up after itself.
  */
 export function useScrollReveal<T extends HTMLElement = HTMLElement>({
   selector = "[data-reveal]",
   start = "top 85%",
-  y = 40,
-  stagger = 0.12,
+  y = 8,
+  stagger = 0.04,
 }: ScrollRevealOptions = {}) {
   const ref = useRef<T>(null);
 
@@ -37,9 +38,10 @@ export function useScrollReveal<T extends HTMLElement = HTMLElement>({
     if (!ref.current) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    let ctx: gsap.Context | undefined;
     const timeout = setTimeout(() => {
       if (!ref.current) return;
-      const ctx = gsap.context(() => {
+      ctx = gsap.context(() => {
         const els = gsap.utils.toArray<HTMLElement>(selector);
         if (!els.length) return;
 
@@ -52,18 +54,21 @@ export function useScrollReveal<T extends HTMLElement = HTMLElement>({
             gsap.to(els, {
               y: 0,
               opacity: 1,
-              duration: 0.8,
+              duration: 0.4,
               stagger,
               ease: "power2.out",
+              clearProps: "transform,opacity",
             });
           },
         });
         ScrollTrigger.refresh();
       }, ref);
-      return () => ctx.revert();
     }, 0);
 
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      ctx?.revert();
+    };
   }, [selector, start, y, stagger]);
 
   return ref;

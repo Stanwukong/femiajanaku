@@ -3,6 +3,7 @@ import type { TimelineEntry } from "@/types";
 export const TIMELINE: TimelineEntry[] = [
   {
     id: "bles",
+    href: "https://www.bles-software.com/",
     title: "Fullstack & AI Engineer",
     company: "Bles Software",
     location: "Lagos, Nigeria",
@@ -14,6 +15,7 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     id: "apperio",
+    href: "/projects/apperio",
     title: "Founder & Lead Engineer",
     company: "Apperio",
     location: "Lagos, Nigeria",
@@ -25,6 +27,7 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     id: "vesti",
+    // TODO(femi): add an href for Vesti (company site) if you want this row to link out.
     title: "Software Engineer",
     company: "Vesti",
     location: "Lagos, Nigeria (Remote)",
@@ -36,6 +39,7 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     id: "vendbite",
+    href: "/projects/vendbite",
     title: "Frontend Developer (Contract)",
     company: "VendBite",
     location: "Manchester, UK (Remote)",
@@ -47,6 +51,7 @@ export const TIMELINE: TimelineEntry[] = [
   },
   {
     id: "lykdat",
+    // TODO(femi): add an href for LykDat (company site) if you want this row to link out.
     title: "Junior Developer",
     company: "LykDat",
     location: "Amsterdam, Netherlands (Remote)",

@@ -80,6 +80,7 @@ export function ApperioCard() {
       ref={buttonRef}
       type="button"
       aria-label="Flip the Apperio card"
+      data-no-press=""
       data-tooltip="Apperio, my error tracker"
       className="relative ml-[0.12em] mr-[0.04em] inline-block h-[0.74em] w-[0.74em] touch-none select-none align-[-0.02em] [perspective:400px] focus-ring rounded-[0.16em]"
     >
