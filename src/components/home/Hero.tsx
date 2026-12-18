@@ -8,6 +8,7 @@ import { NudgeText } from "@/components/home/hero/NudgeText";
 import { ApperioCard } from "@/components/home/hero/ApperioCard";
 import { LagosLine } from "@/components/home/hero/LagosLine";
 import { WorkedWith } from "@/components/home/hero/WorkedWith";
+import { MatchChip } from "@/components/home/hero/MatchChip";
 
 // Loaded only when someone opens the command bar.
 const AskPanel = dynamic(() => import("@/components/home/hero/AskPanel"), {
@@ -88,6 +89,8 @@ export function Hero() {
           </p>
 
           <LagosLine className="mt-3 text-sm text-muted-foreground" />
+
+          <MatchChip className="mt-5" />
 
           <WorkedWith className="mt-10 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 motion-safe:delay-300 motion-safe:fill-mode-both" />
         </div>
