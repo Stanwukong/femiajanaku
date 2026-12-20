@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="border-t border-border">
       {/* Links Section */}
-      <Container size="lg" className="py-8">
+      <Container size="lg" className="pb-24 pt-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Navigation */}
           <div>

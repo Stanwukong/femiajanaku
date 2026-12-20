@@ -18,9 +18,9 @@ export function ProjectGrid() {
           Projects & <span className="text-accent">experiments.</span>
         </h2>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {PROJECTS.map((project, i) => (
-            <ProjectCard key={project.id} project={project} index={i} featured={i === 0} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {PROJECTS.map((project) => (
+            <ProjectCard key={project.id} project={project} />
           ))}
         </div>
       </Container>

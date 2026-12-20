@@ -88,7 +88,7 @@ export function FullscreenHint() {
       role="status"
       aria-live="polite"
       className={[
-        "fixed bottom-6 left-1/2 z-[90] -translate-x-1/2",
+        "fixed top-20 left-1/2 z-[90] lg:top-6 -translate-x-1/2",
         "flex items-center gap-3 rounded-full border border-border",
         "bg-background/80 px-4 py-2.5 shadow-lg backdrop-blur-md",
         reducedMotion
@@ -96,7 +96,7 @@ export function FullscreenHint() {
           : "transition-all duration-500 ease-[cubic-bezier(0.33,1,0.68,1)]",
         visible
           ? "translate-y-0 opacity-100"
-          : "pointer-events-none translate-y-4 opacity-0",
+          : "pointer-events-none -translate-y-4 opacity-0",
       ].join(" ")}
     >
       <Maximize className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />

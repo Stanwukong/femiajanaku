@@ -75,7 +75,7 @@ function Preview({ index }: { index: number }) {
 }
 
 /**
- * The island: a black pill at the top centre, a small working demo of Cay, my
+ * The island: a frosted glass bar at the bottom centre, a small working demo of Cay, my
  * Dynamic Island for Windows. Collapsed, it shows Lagos time of day and an
  * ambient dot-matrix scene, or a status from the page ("Viewing Apperio",
  * "Email copied"). Tap it (or press G) and it grows into a card with a
@@ -221,21 +221,25 @@ export default function Island() {
   return (
     <div
       className="fixed left-1/2 z-[70] -translate-x-1/2"
-      style={{ top: "max(env(safe-area-inset-top), 0.875rem)" }}
+      style={{ bottom: "max(env(safe-area-inset-bottom), 1rem)" }}
     >
       <div
         ref={shellRef}
         className={cn(
-          "relative overflow-hidden bg-neutral-950 text-neutral-100 shadow-[0_8px_30px_rgba(0,0,0,0.25)] ring-1 ring-white/10",
+          // Frosted glass: the page shows through, softly blurred. The tint is
+          // dark enough to keep the text above AA on a white page.
+          "relative overflow-hidden bg-neutral-950/65 text-neutral-100 ring-1 ring-white/15 backdrop-blur-[10px] backdrop-saturate-150",
+          "shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_40px_-8px_rgba(0,0,0,0.35)]",
+          "supports-[not(backdrop-filter:blur(1px))]:bg-neutral-950",
           !reduced && "transition-[width,height,border-radius] duration-300 ease-[cubic-bezier(0.32,1.2,0.6,1)]"
         )}
         style={{
           width: size?.w ?? 120,
-          height: size?.h ?? 36,
-          borderRadius: open ? 26 : 18,
+          height: size?.h ?? 40,
+          borderRadius: open ? 24 : 14,
         }}
       >
-        <div ref={contentRef} className="absolute left-1/2 top-0 w-max -translate-x-1/2">
+        <div ref={contentRef} className="absolute bottom-0 left-1/2 w-max -translate-x-1/2">
           <button
             ref={pillRef}
             type="button"
@@ -245,17 +249,17 @@ export default function Island() {
             aria-label={open ? "Close the island" : "Open the island: greetings and mini games"}
             data-tooltip={open ? undefined : "Tap to play"}
             className={cn(
-              "flex h-9 items-center gap-2 pl-1.5 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400",
-              open ? "w-full rounded-t-[26px] pt-2" : "rounded-full"
+              "flex h-10 items-center gap-2 pl-2 pr-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400",
+              open ? "w-full rounded-t-[24px] pt-2" : "rounded-[14px]"
             )}
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/15 text-amber-400">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-amber-400/15 text-amber-400">
               <TimeIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             {open ? (
               <span className="flex flex-1 items-baseline justify-between gap-4 pr-1">
                 <span className="text-sm font-medium">{greeting(hour)}</span>
-                <span className="font-mono text-xs tabular-nums text-neutral-400">
+                <span className="font-mono text-xs tabular-nums text-neutral-300">
                   {time ? `${time.label} in Lagos` : ""}
                 </span>
               </span>
@@ -289,7 +293,7 @@ export default function Island() {
                       type="button"
                       onClick={() => cycle(-1)}
                       aria-label="Previous game"
-                      className="rounded-full p-1.5 text-neutral-400 transition-[color,transform] hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                      className="rounded-full p-1.5 text-neutral-300 transition-[color,transform] hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                     >
                       <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -297,14 +301,14 @@ export default function Island() {
                       <Preview index={index} />
                       <div className="text-center" aria-live="polite">
                         <p className="text-sm font-medium">{game.name}</p>
-                        <p className="text-xs text-neutral-400">{game.blurb}</p>
+                        <p className="text-xs text-neutral-300">{game.blurb}</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => cycle(1)}
                       aria-label="Next game"
-                      className="rounded-full p-1.5 text-neutral-400 transition-[color,transform] hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                      className="rounded-full p-1.5 text-neutral-300 transition-[color,transform] hover:text-white active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                     >
                       <ChevronRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -324,7 +328,7 @@ export default function Island() {
                   <Link
                     href="/projects/cay"
                     onClick={() => setOpen(false)}
-                    className="mt-3 block text-center text-[11px] text-neutral-400 underline-offset-2 hover:text-neutral-200 hover:underline"
+                    className="mt-3 block text-center text-[11px] text-neutral-300 underline-offset-2 hover:text-white hover:underline"
                   >
                     A tiny version of Cay, my Dynamic Island for Windows
                   </Link>

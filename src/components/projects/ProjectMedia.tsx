@@ -6,6 +6,9 @@ import { ProjectCover } from "@/components/projects/ProjectCover";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types";
 
+const zoom =
+  "transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100";
+
 /** A muted loop that only plays while it's on screen. */
 function InViewVideo({ src, poster, label }: { src: string; poster?: string; label: string }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -35,15 +38,15 @@ function InViewVideo({ src, poster, label }: { src: string; poster?: string; lab
       playsInline
       preload="none"
       aria-label={label}
-      className="absolute inset-0 h-full w-full object-cover object-left-top"
+      className={cn("absolute inset-0 h-full w-full object-cover", zoom)}
     />
   );
 }
 
 /**
- * Project media that fills its (positioned) parent. Handles a single image, a
- * short video, or several screens with small dots to step through them. Falls
- * back to the typographic cover when there's nothing we can show.
+ * Project media inside a soft rounded frame. Handles a single image, a short
+ * video, or several screens with small previous/next dots. Falls back to the
+ * typographic cover when there's nothing we can show.
  */
 export function ProjectMedia({ project, sizes }: { project: Project; sizes: string }) {
   const screens = [project.image, ...(project.screens ?? [])].filter(Boolean) as string[];
@@ -62,8 +65,9 @@ export function ProjectMedia({ project, sizes }: { project: Project; sizes: stri
         sizes={sizes}
         aria-hidden={i !== index}
         className={cn(
-          "object-cover object-left-top transition-opacity duration-300 ease-out",
+          "object-cover transition-opacity duration-300 ease-out",
           i === index ? "opacity-100" : "opacity-0",
+          zoom,
         )}
       />
     ));
@@ -72,30 +76,35 @@ export function ProjectMedia({ project, sizes }: { project: Project; sizes: stri
   }
 
   return (
-    <>
-      {media}
+    <div className="p-2 pb-0">
+      <div
+        className="relative aspect-video overflow-hidden rounded-md bg-muted ring-1 ring-inset ring-border/70"
+        style={{ viewTransitionName: `project-image-${project.slug}` }}
+      >
+        {media}
 
-      {!project.video && screens.length > 1 && (
-        <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-background/80 px-1.5 py-1 backdrop-blur-sm">
-          {screens.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`Show screen ${i + 1} of ${screens.length}`}
-              aria-pressed={i === index}
-              onClick={() => setIndex(i)}
-              className="grid h-4 w-4 place-items-center rounded-full focus-ring"
-            >
-              <span
-                className={cn(
-                  "block h-1.5 w-3 rounded-full bg-foreground transition-[transform,opacity] duration-200 ease-out",
-                  i === index ? "opacity-90" : "scale-x-50 opacity-35",
-                )}
-              />
-            </button>
-          ))}
-        </div>
-      )}
-    </>
+        {!project.video && screens.length > 1 && (
+          <div className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 gap-1 rounded-full bg-background/80 px-1.5 py-1 backdrop-blur-sm">
+            {screens.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Show screen ${i + 1} of ${screens.length}`}
+                aria-pressed={i === index}
+                onClick={() => setIndex(i)}
+                className="grid h-4 w-4 place-items-center rounded-full focus-ring"
+              >
+                <span
+                  className={cn(
+                    "block h-1.5 w-3 rounded-full bg-foreground transition-[transform,opacity] duration-200 ease-out",
+                    i === index ? "opacity-90" : "scale-x-50 opacity-35",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

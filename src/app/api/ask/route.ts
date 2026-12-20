@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
  * scripted answers, so the panel keeps working without a key or over a limit.
  */
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-sonnet-5-5";
 const MAX_QUESTION = 500;
 const MAX_JD = 8000;
 

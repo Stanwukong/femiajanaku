@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CornerDownLeft, Loader2, X } from "lucide-react";
+import { ArrowUpRight, Check, CornerDownLeft, History, Loader2, RotateCw, X } from "lucide-react";
 import {
   FALLBACK,
   PRESETS,
@@ -12,6 +12,7 @@ import {
   type PresetId,
 } from "@/lib/ask/answers";
 import { checkRoleFit, YEARS_OF_EXPERIENCE, type FitMatch } from "@/lib/ask/roleFit";
+import { ago, clearHistory, findAnswer, keyFor, readHistory, saveAnswer, type SavedAnswer } from "@/lib/ask/history";
 import { cn } from "@/lib/utils";
 
 interface AskPanelProps {
@@ -30,6 +31,10 @@ interface Run {
   finished: boolean;
   /** Answered by the model (true) or from the scripted answers (false). */
   live: boolean;
+  /** Set when this answer came from the visitor's saved history. */
+  savedAt?: number;
+  /** What to send to ask again, bypassing the saved answer. */
+  retry?: () => void;
 }
 
 /** Turn site paths the model mentions (/projects/apperio, /resume) into links. */
@@ -107,6 +112,10 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   const [mode, setMode] = useState<"ask" | "fit">("ask");
   const [question, setQuestion] = useState("");
   const [jd, setJd] = useState("");
+  const [view, setView] = useState<"ask" | "history">("ask");
+  const [history, setHistory] = useState<SavedAnswer[]>([]);
+
+  useEffect(() => setHistory(readHistory()), []);
   const reduced =
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -207,9 +216,38 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
    * answer so the panel always says something useful.
    */
   const live = useCallback(
-    async (q: string, payload: { mode: "ask" | "fit"; question?: string; jd?: string }, fallback: Answer, steps: string[], matches?: FitMatch[]) => {
+    async (
+      q: string,
+      payload: { mode: "ask" | "fit"; question?: string; jd?: string },
+      fallback: Answer,
+      steps: string[],
+      matches?: FitMatch[],
+      force = false,
+    ): Promise<void> => {
       const my = ++runId.current;
       const alive = () => runId.current === my;
+      const mode = payload.mode;
+      const input = (mode === "fit" ? payload.jd : payload.question) ?? q;
+      const key = keyFor(mode, input);
+      const retry = () => void live(q, payload, fallback, steps, matches, true);
+
+      // Asked before in this browser: show the saved answer, no new request.
+      const saved = force ? undefined : findAnswer(key);
+      if (saved) {
+        setRun({
+          question: q,
+          steps: steps.map((name) => ({ name, done: true })),
+          typed: saved.paragraphs,
+          answer: { steps, text: saved.paragraphs, links: saved.links },
+          matches: saved.matches,
+          finished: true,
+          live: true,
+          savedAt: saved.at,
+          retry,
+        });
+        return;
+      }
+
       setRun({
         question: q,
         steps: steps.map((name) => ({ name, done: false })),
@@ -263,10 +301,38 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         stream(q, fallback, matches);
         return;
       }
-      setRun((r) => r && { ...r, steps: r.steps.map((s) => ({ ...s, done: true })), finished: true });
+      setRun((r) => r && { ...r, steps: r.steps.map((s) => ({ ...s, done: true })), finished: true, retry });
+      setHistory(
+        saveAnswer({
+          key,
+          mode,
+          question: q,
+          paragraphs: text.trim().split(/\n{2,}/),
+          matches,
+          links: fallback.links,
+          jdPreview: mode === "fit" ? input.slice(0, 90) : undefined,
+          at: Date.now(),
+        }),
+      );
     },
     [stream],
   );
+
+  const showSaved = (a: SavedAnswer) => {
+    runId.current++;
+    setView("ask");
+    setMode("ask");
+    setRun({
+      question: a.question,
+      steps: [],
+      typed: a.paragraphs,
+      answer: { steps: [], text: a.paragraphs, links: a.links },
+      matches: a.matches,
+      finished: true,
+      live: true,
+      savedAt: a.at,
+    });
+  };
 
   const ask = (pid: PresetId, label: string) => {
     if (pid === "fit") {
@@ -317,8 +383,20 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     >
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
         <p className="font-mono text-xs text-neutral-400">
-          <span className="text-amber-400">~/femi</span> ask
+          <span className="text-amber-400">~/femi</span> {view === "history" ? "history" : "ask"}
         </p>
+        <div className="flex items-center gap-1">
+        {history.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setView((v) => (v === "history" ? "ask" : "history"))}
+            aria-pressed={view === "history"}
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            {view === "history" ? "Back" : `Your answers (${history.length})`}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}
@@ -327,9 +405,48 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
+        </div>
       </div>
 
       <div className="max-h-[min(28rem,60vh)] overflow-y-auto px-4 py-4">
+        {view === "history" ? (
+          <div>
+            <p className="mb-3 text-xs text-neutral-400">
+              Everything you&apos;ve asked, saved in this browser only. Pick one to read it again.
+            </p>
+            <ul className="space-y-1">
+              {history.map((a) => (
+                <li key={a.key}>
+                  <button
+                    type="button"
+                    onClick={() => showSaved(a)}
+                    className="flex w-full items-baseline justify-between gap-3 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-neutral-100">{a.question}</span>
+                      {a.jdPreview && (
+                        <span className="block truncate text-xs text-neutral-400">{a.jdPreview}</span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-xs text-neutral-400">{ago(a.at)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => {
+                clearHistory();
+                setHistory([]);
+                setView("ask");
+              }}
+              className="mt-3 text-xs text-neutral-400 underline decoration-white/20 underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+            >
+              Clear saved answers
+            </button>
+          </div>
+        ) : (
+        <>
         <ul className="flex flex-wrap gap-2" aria-label="Suggested questions">
           {PRESETS.map((p, i) => (
             <li key={p.id}>
@@ -400,6 +517,22 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
               ))}
             </div>
 
+            {run.finished && run.savedAt && (
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
+                <span>Saved answer from {ago(run.savedAt)}.</span>
+                {run.retry && (
+                  <button
+                    type="button"
+                    onClick={run.retry}
+                    className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                  >
+                    <RotateCw className="h-3 w-3" aria-hidden="true" />
+                    Ask again
+                  </button>
+                )}
+              </p>
+            )}
+
             {run.finished && run.matches && run.matches.length > 0 && (
               <ul className="mt-4 space-y-2 border-t border-white/10 pt-3">
                 {run.matches.map((m) => (
@@ -435,6 +568,8 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
               </div>
             )}
           </div>
+        )}
+        </>
         )}
       </div>
 
