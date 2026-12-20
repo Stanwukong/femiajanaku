@@ -9,8 +9,8 @@ export async function GET() {
   try {
     const stats = await getStats();
     if (stats) return NextResponse.json(stats, { headers });
-  } catch {
-    // fall through
+  } catch (err) {
+    console.error("Spotify stats failed:", err);
   }
   return NextResponse.json({ recent: [], topTracks: [], topArtists: [] }, { headers });
 }

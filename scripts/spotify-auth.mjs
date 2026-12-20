@@ -56,9 +56,12 @@ function openBrowser(url) {
   exec(cmd, () => {});
 }
 
+let handled = false;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, redirect);
-  if (url.pathname !== "/callback") return res.end();
+  // Only the first callback counts; a code can be exchanged once.
+  if (url.pathname !== "/callback" || handled) return res.end();
+  handled = true;
   const code = url.searchParams.get("code");
   if (!code) {
     res.end("Spotify didn't send a code. Check the terminal.");

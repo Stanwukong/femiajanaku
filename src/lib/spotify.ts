@@ -58,19 +58,27 @@ export function shapeTrack(t: RawTrack): SpotifyTrack {
   return {
     id: t.id,
     title: t.name,
-    artist: t.artists.map((a) => a.name).join(", "),
+    artist: (t.artists ?? []).map((a) => a.name).join(", "),
     album: t.album?.name ?? "",
     art: pickImage(t.album?.images),
-    url: t.external_urls.spotify,
+    url: t.external_urls?.spotify ?? `https://open.spotify.com/track/${t.id}`,
     durationMs: t.duration_ms,
   };
 }
+
+// One access token is reused until shortly before it expires (about an hour),
+// so each visit doesn't spend a token request.
+let cachedToken: { value: string; expires: number } | null = null;
+// After a 429, Spotify calls pause until this time. QUOTA_EXCEEDED pauses for
+// an hour and never retries on its own schedule.
+let pausedUntil = 0;
 
 export async function getAccessToken(): Promise<string | null> {
   const id = process.env.SPOTIFY_CLIENT_ID;
   const secret = process.env.SPOTIFY_CLIENT_SECRET;
   const refresh = process.env.SPOTIFY_REFRESH_TOKEN;
   if (!id || !secret || !refresh) return null;
+  if (cachedToken && cachedToken.expires > Date.now()) return cachedToken.value;
 
   const res = await fetch(TOKEN_URL, {
     method: "POST",
@@ -81,18 +89,47 @@ export async function getAccessToken(): Promise<string | null> {
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
     cache: "no-store",
   });
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // invalid_grant means the refresh token was revoked or expired.
+    const body = await res.json().catch(() => ({}));
+    console.error(
+      `Spotify token refresh failed (${res.status} ${body.error ?? ""}). ` +
+        "Run node scripts/spotify-auth.mjs again and update SPOTIFY_REFRESH_TOKEN.",
+    );
+    return null;
+  }
   const data = await res.json();
-  return data.access_token ?? null;
+  if (!data.access_token) return null;
+  cachedToken = { value: data.access_token, expires: Date.now() + ((data.expires_in ?? 3600) - 60) * 1000 };
+  return cachedToken.value;
 }
 
 export async function spotifyGet<T>(token: string, path: string): Promise<{ status: number; data: T | null }> {
+  if (Date.now() < pausedUntil) return { status: 429, data: null };
   const res = await fetch(`${API}${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
-  if (res.status !== 200) return { status: res.status, data: null };
-  return { status: 200, data: (await res.json()) as T };
+  if (res.status === 200) return { status: 200, data: (await res.json()) as T };
+
+  if (res.status === 429) {
+    const body = await res.json().catch(() => ({}));
+    const reason = body?.error?.reason ?? body?.reason;
+    const wait = reason === "QUOTA_EXCEEDED" ? 3600 : Number(res.headers.get("retry-after")) || 30;
+    pausedUntil = Date.now() + wait * 1000;
+    console.error(`Spotify 429${reason ? ` (${reason})` : ""} on ${path}; pausing calls for ${wait}s.`);
+  } else if (res.status === 401) {
+    cachedToken = null;
+  } else if (res.status === 403) {
+    console.error(
+      `Spotify 403 on ${path}. Likely causes: the app owner's account isn't Premium, ` +
+        "the account isn't on the app's User Management list, or the refresh token lacks a scope " +
+        "(re-run scripts/spotify-auth.mjs).",
+    );
+  } else if (res.status !== 204) {
+    console.error(`Spotify ${res.status} on ${path}.`);
+  }
+  return { status: res.status, data: null };
 }
 
 export async function getNowPlaying(): Promise<NowPlaying> {
@@ -135,7 +172,7 @@ export async function getStats(): Promise<SpotifyStats | null> {
     spotifyGet<{ items: { track: RawTrack; played_at: string }[] }>(token, "/me/player/recently-played?limit=20"),
     spotifyGet<{ items: RawTrack[] }>(token, "/me/top/tracks?time_range=short_term&limit=6"),
     spotifyGet<{
-      items: { id: string; name: string; images: RawImage[]; genres: string[]; external_urls: { spotify: string } }[];
+      items: { id: string; name: string; images?: RawImage[]; genres?: string[]; external_urls?: { spotify: string } }[];
     }>(token, "/me/top/artists?time_range=short_term&limit=6"),
   ]);
 
@@ -156,8 +193,8 @@ export async function getStats(): Promise<SpotifyStats | null> {
       id: a.id,
       name: a.name,
       image: pickImage(a.images, 120),
-      url: a.external_urls.spotify,
-      genres: a.genres.slice(0, 2),
+      url: a.external_urls?.spotify ?? `https://open.spotify.com/artist/${a.id}`,
+      genres: (a.genres ?? []).slice(0, 2),
     })),
   };
 }
