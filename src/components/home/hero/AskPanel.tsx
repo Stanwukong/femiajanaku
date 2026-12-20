@@ -2,7 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, CornerDownLeft, History, Loader2, RotateCw, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  CornerDownLeft,
+  FileDown,
+  History,
+  Loader2,
+  Mail,
+  MapPin,
+  RotateCw,
+  X,
+} from "lucide-react";
 import {
   FALLBACK,
   PRESETS,
@@ -12,7 +25,21 @@ import {
   type PresetId,
 } from "@/lib/ask/answers";
 import { checkRoleFit, YEARS_OF_EXPERIENCE, type FitMatch } from "@/lib/ask/roleFit";
-import { ago, clearHistory, findAnswer, keyFor, readHistory, saveAnswer, type SavedAnswer } from "@/lib/ask/history";
+import {
+  ago,
+  clearHistory,
+  findAnswer,
+  keyFor,
+  readHistory,
+  saveAnswer,
+  type SavedAnswer,
+  type SavedMode,
+} from "@/lib/ask/history";
+import { paragraphsOf, splitShow, visibleWhileStreaming } from "@/lib/ask/show";
+import { runTour } from "@/lib/ask/tour";
+import { pitchAsEmail, printPitch } from "@/lib/ask/pitch";
+import { useLenis } from "@/components/layout/SmoothScroll";
+import { SITE } from "@/data/site";
 import { cn } from "@/lib/utils";
 
 interface AskPanelProps {
@@ -23,11 +50,14 @@ interface AskPanelProps {
 }
 
 interface Run {
+  kind: SavedMode;
   question: string;
   steps: { name: string; done: boolean }[];
   typed: string[];
   answer: Answer;
   matches?: FitMatch[];
+  /** Project slugs the answer pointed at, for the page tour. */
+  show: string[];
   finished: boolean;
   /** Answered by the model (true) or from the scripted answers (false). */
   live: boolean;
@@ -36,6 +66,39 @@ interface Run {
   /** What to send to ask again, bypassing the saved answer. */
   retry?: () => void;
 }
+
+type Turn = { role: "user" | "assistant"; text: string };
+
+interface Interview {
+  turns: Turn[];
+  /** The interviewer's reply as it streams in. */
+  pending: string | null;
+  done: boolean;
+  failed: boolean;
+  show: string[];
+}
+
+interface Note {
+  conversation: string;
+  draft: string;
+  drafting: boolean;
+  email: string;
+  name: string;
+  website: string;
+  status: "idle" | "sending" | "sent" | "error" | "unavailable";
+}
+
+type Mode = "ask" | "fit" | "interview" | "note";
+
+/** The role chips that start an interview, and how they're phrased to the model. */
+const ROLES = [
+  { label: "Frontend", text: "We're hiring a frontend engineer." },
+  { label: "AI and agents", text: "We're hiring an engineer to build AI features and agents." },
+  { label: "Fullstack", text: "We're hiring a fullstack engineer." },
+  { label: "Something else", text: "We're hiring an engineer, the role is still taking shape." },
+];
+/** The role, then three answers. Matches INTERVIEW_ANSWERS on the server. */
+const INTERVIEW_ANSWERS = 4;
 
 /** Turn site paths the model mentions (/projects/apperio, /resume) into links. */
 function Linkified({ text, onNavigate }: { text: string; onNavigate: () => void }) {
@@ -65,6 +128,43 @@ const CHARS_PER_FRAME = 3;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+/**
+ * POST to /api/ask and hand back the text as it streams. Resolves to the full
+ * text, or null if the route isn't available (no key, over the limit, offline)
+ * or the run was superseded.
+ */
+async function postStream(
+  payload: Record<string, unknown>,
+  onText: (text: string) => void,
+  alive: () => boolean,
+): Promise<string | null> {
+  let res: Response | undefined;
+  try {
+    res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return null;
+  }
+  if (!alive() || !res.ok || !res.body) return null;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (!alive()) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+    onText(text);
+  }
+  return text.trim() ? text : null;
+}
 
 function fitAnswer(jd: string): { answer: Answer; matches: FitMatch[] } {
   const fit = checkRoleFit(jd);
@@ -98,22 +198,34 @@ function fitAnswer(jd: string): { answer: Answer; matches: FitMatch[] } {
   return { answer: { steps, text }, matches: fit.matches };
 }
 
+const actionBtn =
+  "inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-neutral-200 transition-[background-color,transform] duration-150 hover:bg-white/10 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400";
+const field =
+  "w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-amber-400/60 focus:outline-none";
+
 /**
- * The panel behind the hero's terminal tile: pick a question or type one, and
- * the answer streams in with the agent's steps shown above it. "Is he a fit
- * for my role?" switches to a job description box and runs the role fit check.
+ * The panel behind the hero's terminal tile. Visitors can ask about Femi,
+ * check a role's fit or turn it into a pitch to forward, get interviewed about
+ * their own team, take a guided tour of the projects an answer mentions, and
+ * pass Femi a note the agent drafts from the conversation.
  */
 export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
+  const router = useRouter();
+  const lenis = useLenis();
   const panelRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const jdRef = useRef<HTMLTextAreaElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const runId = useRef(0);
   const [run, setRun] = useState<Run | null>(null);
-  const [mode, setMode] = useState<"ask" | "fit">("ask");
+  const [mode, setMode] = useState<Mode>("ask");
   const [question, setQuestion] = useState("");
   const [jd, setJd] = useState("");
   const [view, setView] = useState<"ask" | "history">("ask");
   const [history, setHistory] = useState<SavedAnswer[]>([]);
+  const [interview, setInterview] = useState<Interview | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => setHistory(readHistory()), []);
   const reduced =
@@ -153,16 +265,19 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   // Stop any stream in flight when the panel closes.
   useEffect(() => () => void runId.current++, []);
 
+  /** Plays a scripted answer: the steps tick, then the text types out. */
   const stream = useCallback(
-    async (q: string, answer: Answer, matches?: FitMatch[]) => {
+    async (kind: SavedMode, q: string, answer: Answer, matches?: FitMatch[]) => {
       const my = ++runId.current;
       const alive = () => runId.current === my;
       const base: Run = {
+        kind,
         question: q,
         steps: answer.steps.map((name) => ({ name, done: false })),
         typed: [],
         answer,
         matches,
+        show: [],
         finished: false,
         live: false,
       };
@@ -211,14 +326,15 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   );
 
   /**
-   * Ask the model (POST /api/ask) and stream its answer in. If the route isn't
-   * available (no key, over the limit, offline), fall back to the scripted
-   * answer so the panel always says something useful.
+   * Ask the model and stream its answer in. A question asked before in this
+   * browser shows the saved answer instead. If the route isn't available, the
+   * scripted answer plays so the panel always says something useful.
    */
   const live = useCallback(
     async (
+      kind: SavedMode,
       q: string,
-      payload: { mode: "ask" | "fit"; question?: string; jd?: string },
+      payload: { mode: SavedMode; question?: string; jd?: string },
       fallback: Answer,
       steps: string[],
       matches?: FitMatch[],
@@ -226,20 +342,22 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     ): Promise<void> => {
       const my = ++runId.current;
       const alive = () => runId.current === my;
-      const mode = payload.mode;
-      const input = (mode === "fit" ? payload.jd : payload.question) ?? q;
-      const key = keyFor(mode, input);
-      const retry = () => void live(q, payload, fallback, steps, matches, true);
+      const input = (kind === "ask" ? payload.question : payload.jd) ?? q;
+      const key = keyFor(kind, input);
+      const retry = () => void live(kind, q, payload, fallback, steps, matches, true);
+      setMode(kind === "ask" ? "ask" : "fit");
+      setNote(null);
 
-      // Asked before in this browser: show the saved answer, no new request.
       const saved = force ? undefined : findAnswer(key);
       if (saved) {
         setRun({
+          kind,
           question: q,
           steps: steps.map((name) => ({ name, done: true })),
           typed: saved.paragraphs,
           answer: { steps, text: saved.paragraphs, links: saved.links },
           matches: saved.matches,
+          show: saved.show ?? [],
           finished: true,
           live: true,
           savedAt: saved.at,
@@ -249,68 +367,53 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
       }
 
       setRun({
+        kind,
         question: q,
         steps: steps.map((name) => ({ name, done: false })),
         typed: [],
         answer: { steps, text: [], links: fallback.links },
         matches,
+        show: [],
         finished: false,
         live: true,
       });
 
-      let res: Response | undefined;
-      try {
-        res = await fetch("/api/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-      } catch {
-        // offline: fall through to the scripted answer
-      }
-      if (!alive()) return;
-      if (!res?.ok || !res.body) {
-        stream(q, fallback, matches);
-        return;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let text = "";
       let first = true;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (!alive()) {
-          reader.cancel().catch(() => {});
-          return;
-        }
-        if (done) break;
-        text += decoder.decode(value, { stream: true });
-        const paragraphs = text.trim().split(/\n{2,}/);
-        const wasFirst = first;
-        first = false;
-        setRun((r) =>
-          r && {
-            ...r,
-            steps: wasFirst ? r.steps.map((s) => ({ ...s, done: true })) : r.steps,
-            typed: paragraphs,
-          },
-        );
-      }
-      if (!text.trim()) {
-        stream(q, fallback, matches);
+      const text = await postStream(
+        payload,
+        (t) => {
+          const wasFirst = first;
+          first = false;
+          setRun((r) =>
+            r && {
+              ...r,
+              steps: wasFirst ? r.steps.map((s) => ({ ...s, done: true })) : r.steps,
+              typed: paragraphsOf(visibleWhileStreaming(t)),
+            },
+          );
+        },
+        alive,
+      );
+      if (!alive()) return;
+      if (text === null) {
+        stream(kind, q, fallback, matches);
         return;
       }
-      setRun((r) => r && { ...r, steps: r.steps.map((s) => ({ ...s, done: true })), finished: true, retry });
+      const { body, show } = splitShow(text);
+      const paragraphs = paragraphsOf(body);
+      setRun((r) =>
+        r && { ...r, steps: r.steps.map((s) => ({ ...s, done: true })), typed: paragraphs, show, finished: true, retry },
+      );
       setHistory(
         saveAnswer({
           key,
-          mode,
+          mode: kind,
           question: q,
-          paragraphs: text.trim().split(/\n{2,}/),
+          paragraphs,
           matches,
           links: fallback.links,
-          jdPreview: mode === "fit" ? input.slice(0, 90) : undefined,
+          jdPreview: kind === "ask" ? undefined : input.slice(0, 90),
+          show,
           at: Date.now(),
         }),
       );
@@ -321,13 +424,17 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   const showSaved = (a: SavedAnswer) => {
     runId.current++;
     setView("ask");
-    setMode("ask");
+    setMode(a.mode === "ask" ? "ask" : "fit");
+    setInterview(null);
+    setNote(null);
     setRun({
+      kind: a.mode,
       question: a.question,
       steps: [],
       typed: a.paragraphs,
       answer: { steps: [], text: a.paragraphs, links: a.links },
       matches: a.matches,
+      show: a.show ?? [],
       finished: true,
       live: true,
       savedAt: a.at,
@@ -335,35 +442,186 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   };
 
   const ask = (pid: PresetId, label: string) => {
+    setInterview(null);
     if (pid === "fit") {
       runId.current++;
       setRun(null);
+      setNote(null);
       setMode("fit");
       return;
     }
-    setMode("ask");
-    live(label, { mode: "ask", question: label }, presetAnswer(pid), ["read_cv"]);
+    live("ask", label, { mode: "ask", question: label }, presetAnswer(pid), ["read_cv"]);
   };
+
+  // ---------------------------------------------------------------- interview
+
+  const interviewing = mode === "interview" && interview && !interview.done && !interview.failed;
+  const answersGiven = interview?.turns.filter((t) => t.role === "user").length ?? 0;
+
+  const sendTurns = async (turns: Turn[]) => {
+    const my = ++runId.current;
+    const alive = () => runId.current === my;
+    setInterview((iv) => ({ turns, pending: "", done: false, failed: false, show: iv?.show ?? [] }));
+    const text = await postStream(
+      { mode: "interview", turns },
+      (t) => setInterview((iv) => iv && { ...iv, pending: visibleWhileStreaming(t) }),
+      alive,
+    );
+    if (!alive()) return;
+    if (text === null) {
+      setInterview((iv) => iv && { ...iv, pending: null, failed: true });
+      return;
+    }
+    const { body, show } = splitShow(text);
+    const done = turns.filter((t) => t.role === "user").length >= INTERVIEW_ANSWERS;
+    setInterview({ turns: [...turns, { role: "assistant", text: body }], pending: null, done, failed: false, show });
+    if (!done) inputRef.current?.focus();
+  };
+
+  const startInterview = () => {
+    runId.current++;
+    setRun(null);
+    setNote(null);
+    setInterview(null);
+    setMode("interview");
+  };
+
+  // ---------------------------------------------------------------- note
+
+  const conversationText = (): string => {
+    if (mode === "interview" && interview) {
+      return interview.turns.map((t) => `${t.role === "user" ? "Visitor" : "Agent"}: ${t.text}`).join("\n\n");
+    }
+    if (run) return `Visitor asked: ${run.question}\n\nAgent answered: ${run.typed.join("\n\n")}`;
+    return "";
+  };
+
+  const openNote = async () => {
+    const conversation = conversationText().slice(0, 4000);
+    const my = ++runId.current;
+    const alive = () => runId.current === my;
+    setNote({ conversation, draft: "", drafting: true, email: "", name: "", website: "", status: "idle" });
+    setMode("note");
+    const text = await postStream(
+      { mode: "draft", conversation },
+      (t) => setNote((n) => n && { ...n, draft: t.trim() }),
+      alive,
+    );
+    if (!alive()) return;
+    setNote((n) => n && { ...n, draft: (text ?? n.draft).trim(), drafting: false });
+  };
+
+  const sendNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!note || note.status === "sending") return;
+    setNote({ ...note, status: "sending" });
+    let status: Note["status"] = "error";
+    try {
+      const res = await fetch("/api/note", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: note.email,
+          name: note.name,
+          message: note.draft,
+          conversation: note.conversation,
+          website: note.website,
+        }),
+      });
+      status = res.ok ? "sent" : res.status === 503 ? "unavailable" : "error";
+    } catch {
+      // offline: error
+    }
+    setNote((n) => n && { ...n, status });
+  };
+
+  const mailto = (n: Note) =>
+    `mailto:${SITE.email}?subject=${encodeURIComponent("Hello from your portfolio")}&body=${encodeURIComponent(n.draft)}`;
+
+  // ---------------------------------------------------------------- actions
+
+  const startTour = (slugs: string[]) => {
+    const scrollTo = (el: HTMLElement) => {
+      const offset = -Math.max(80, (window.innerHeight - el.offsetHeight) / 2);
+      if (lenis) lenis.scrollTo(el, { offset });
+      else el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    };
+    onClose();
+    // After the panel has closed and focus has gone back to the tile.
+    setTimeout(() => {
+      if (!runTour(slugs, scrollTo).found) router.push(`/projects/${slugs[0]}`);
+    }, 60);
+  };
+
+  const copyPitch = async (paragraphs: string[]) => {
+    try {
+      await navigator.clipboard.writeText(pitchAsEmail(paragraphs));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: nothing to do; the text is on screen to select.
+    }
+  };
+
+  /** Show me / copy / PDF / note buttons under a finished answer. */
+  const Actions = ({ show, pitch }: { show: string[]; pitch?: string[] }) => (
+    <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+      {show.length > 0 && (
+        <button type="button" onClick={() => startTour(show)} className={cn(actionBtn, "border-amber-400/40 text-amber-200")}>
+          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+          Show me on the page
+        </button>
+      )}
+      {pitch && (
+        <>
+          <button type="button" onClick={() => copyPitch(pitch)} className={actionBtn}>
+            {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {copied ? "Copied" : "Copy as email"}
+          </button>
+          <button type="button" onClick={() => printPitch(pitch)} className={actionBtn}>
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            Save as PDF
+          </button>
+        </>
+      )}
+      <button type="button" onClick={openNote} className={actionBtn}>
+        <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+        Pass a note to Femi
+      </button>
+    </div>
+  );
+
+  // ---------------------------------------------------------------- forms
 
   const onAsk = (e: React.FormEvent) => {
     e.preventDefault();
     const q = question.trim();
     if (!q) return;
+    // Still replying: keep what they typed and let them send it once it's done.
+    if (interviewing && interview.pending !== null) return;
     setQuestion("");
+    if (interviewing) {
+      sendTurns([...interview.turns, { role: "user", text: q.slice(0, 600) }]);
+      return;
+    }
+    setInterview(null);
     const pid = routeQuestion(q);
     if (pid === "fit") return ask("fit", q);
-    live(q, { mode: "ask", question: q.slice(0, 500) }, pid ? presetAnswer(pid) : FALLBACK, ["read_cv"]);
+    live("ask", q, { mode: "ask", question: q.slice(0, 500) }, pid ? presetAnswer(pid) : FALLBACK, ["read_cv"]);
   };
 
-  const onFit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!jd.trim()) return;
+  const runFit = (kind: "fit" | "pitch") => {
+    if (!jd.trim()) {
+      jdRef.current?.focus();
+      return;
+    }
     const { answer, matches } = fitAnswer(jd);
     live(
-      "Is he a fit for this role?",
-      { mode: "fit", jd: jd.slice(0, 8000) },
+      kind,
+      kind === "fit" ? "Is he a fit for this role?" : "A pitch for this role",
+      { mode: kind, jd: jd.slice(0, 8000) },
       answer,
-      ["read_jd", "read_cv", "compare"],
+      kind === "fit" ? ["read_jd", "read_cv", "compare"] : ["read_jd", "read_cv", "write_pitch"],
       matches,
     );
   };
@@ -383,32 +641,33 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     >
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
         <p className="font-mono text-xs text-neutral-400">
-          <span className="text-amber-400">~/femi</span> {view === "history" ? "history" : "ask"}
+          <span className="text-amber-400">~/femi</span>{" "}
+          {view === "history" ? "history" : mode === "interview" ? "interview" : mode === "note" ? "note" : "ask"}
         </p>
         <div className="flex items-center gap-1">
-        {history.length > 0 && (
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setView((v) => (v === "history" ? "ask" : "history"))}
+              aria-pressed={view === "history"}
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+            >
+              <History className="h-3.5 w-3.5" aria-hidden="true" />
+              {view === "history" ? "Back" : `Your answers (${history.length})`}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setView((v) => (v === "history" ? "ask" : "history"))}
-            aria-pressed={view === "history"}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded-full p-1 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
           >
-            <History className="h-3.5 w-3.5" aria-hidden="true" />
-            {view === "history" ? "Back" : `Your answers (${history.length})`}
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="rounded-full p-1 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
         </div>
       </div>
 
-      <div className="max-h-[min(28rem,60vh)] overflow-y-auto px-4 py-4">
+      <div className="max-h-[min(30rem,62vh)] overflow-y-auto px-4 py-4">
         {view === "history" ? (
           <div>
             <p className="mb-3 text-xs text-neutral-400">
@@ -446,158 +705,341 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
             </button>
           </div>
         ) : (
-        <>
-        <ul className="flex flex-wrap gap-2" aria-label="Suggested questions">
-          {PRESETS.map((p, i) => (
-            <li key={p.id}>
-              <button
-                ref={i === 0 ? firstRef : undefined}
-                type="button"
-                onClick={() => ask(p.id, p.question)}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-xs transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400",
-                  p.id === "fit"
-                    ? "border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
-                    : "border-white/15 text-neutral-200 hover:bg-white/10"
-                )}
-              >
-                {p.question}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {mode === "fit" && (
-          <form onSubmit={onFit} className="mt-4 space-y-2">
-            <label htmlFor={`${id}-jd`} className="block text-xs text-neutral-400">
-              Paste the job description. It&apos;s sent to Claude to compare with my CV, and it isn&apos;t stored.
-            </label>
-            <textarea
-              ref={jdRef}
-              id={`${id}-jd`}
-              value={jd}
-              onChange={(e) => setJd(e.target.value)}
-              rows={5}
-              placeholder="We're hiring a fullstack engineer with React, Node.js and..."
-              className="w-full resize-none rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-500 focus:border-amber-400/60 focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-medium text-neutral-950 transition-transform duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
-            >
-              Check the fit
-            </button>
-          </form>
-        )}
-
-        {run && (
-          <div className="mt-5" aria-live="polite" aria-busy={!run.finished}>
-            <p className="mb-3 text-neutral-400">
-              <span className="sr-only">You asked: </span>
-              {run.question}
-            </p>
-            <ol className="mb-3 space-y-1 font-mono text-xs" aria-label="Steps">
-              {run.steps.map((s) => (
-                <li key={s.name} className="flex items-center gap-2 text-neutral-400">
-                  {s.done ? (
-                    <Check className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-                  ) : (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  )}
-                  <span>
-                    <span className="text-neutral-400/80">tool_call:</span> {s.name}
-                  </span>
+          <>
+            <ul className="flex flex-wrap gap-2" aria-label="Suggested questions">
+              {PRESETS.map((p, i) => (
+                <li key={p.id}>
+                  <button
+                    ref={i === 0 ? firstRef : undefined}
+                    type="button"
+                    onClick={() => ask(p.id, p.question)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs transition-[background-color,border-color,transform] duration-150 active:scale-[0.97]",
+                      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400",
+                      p.id === "fit"
+                        ? "border-amber-400/40 text-amber-300 hover:bg-amber-400/10"
+                        : "border-white/15 text-neutral-200 hover:bg-white/10"
+                    )}
+                  >
+                    {p.question}
+                  </button>
                 </li>
               ))}
-            </ol>
-            <div className="space-y-2 leading-relaxed text-neutral-100">
-              {run.typed.map((t, i) => (
-                <p key={i}>{run.live ? <Linkified text={t} onNavigate={onClose} /> : t}</p>
-              ))}
-            </div>
+              <li>
+                <button
+                  type="button"
+                  onClick={startInterview}
+                  aria-pressed={mode === "interview"}
+                  className="rounded-full border border-amber-400/40 px-3 py-1.5 text-xs text-amber-300 transition-[background-color,transform] duration-150 hover:bg-amber-400/10 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                >
+                  Interview me about my team
+                </button>
+              </li>
+            </ul>
 
-            {run.finished && run.savedAt && (
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
-                <span>Saved answer from {ago(run.savedAt)}.</span>
-                {run.retry && (
+            {mode === "fit" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  runFit("fit");
+                }}
+                className="mt-4 space-y-2"
+              >
+                <label htmlFor={`${id}-jd`} className="block text-xs text-neutral-400">
+                  Paste the job description. It&apos;s sent to Claude to compare with my CV, and it isn&apos;t stored.
+                </label>
+                <textarea
+                  ref={jdRef}
+                  id={`${id}-jd`}
+                  value={jd}
+                  onChange={(e) => setJd(e.target.value)}
+                  rows={5}
+                  placeholder="We're hiring a fullstack engineer with React, Node.js and..."
+                  className={cn(field, "resize-none")}
+                />
+                <div className="flex flex-wrap gap-2">
                   <button
-                    type="button"
-                    onClick={run.retry}
-                    className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                    type="submit"
+                    className="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-medium text-neutral-950 transition-transform duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
                   >
-                    <RotateCw className="h-3 w-3" aria-hidden="true" />
-                    Ask again
+                    Check the fit
                   </button>
+                  <button type="button" onClick={() => runFit("pitch")} className={actionBtn}>
+                    Write a pitch I can forward
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {mode === "interview" && (
+              <div className="mt-5" aria-live="polite" aria-busy={interview?.pending != null}>
+                {!interview ? (
+                  <>
+                    <p className="text-neutral-200">
+                      Tell me about your team and I&apos;ll show you where Femi would help. Three quick questions.
+                      First, what are you hiring for?
+                    </p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {ROLES.map((r) => (
+                        <li key={r.label}>
+                          <button
+                            type="button"
+                            onClick={() => sendTurns([{ role: "user", text: r.text }])}
+                            className={actionBtn}
+                          >
+                            {r.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <>
+                    <ol className="space-y-3">
+                      {interview.turns.map((t, i) => (
+                        <li
+                          key={i}
+                          className={cn(
+                            "max-w-[90%] rounded-2xl px-3 py-2 leading-relaxed",
+                            t.role === "user"
+                              ? "ml-auto rounded-br-md bg-amber-400/15 text-amber-50"
+                              : "rounded-bl-md bg-white/[0.06] text-neutral-100"
+                          )}
+                        >
+                          <span className="sr-only">{t.role === "user" ? "You: " : "Agent: "}</span>
+                          {t.role === "user"
+                            ? t.text
+                            : paragraphsOf(t.text).map((p, j) => (
+                                <p key={j} className={j ? "mt-2" : ""}>
+                                  <Linkified text={p} onNavigate={onClose} />
+                                </p>
+                              ))}
+                        </li>
+                      ))}
+                      {interview.pending !== null && (
+                        <li className="max-w-[90%] rounded-2xl rounded-bl-md bg-white/[0.06] px-3 py-2 leading-relaxed text-neutral-100">
+                          {interview.pending || (
+                            <Loader2 className="h-4 w-4 animate-spin text-neutral-400 motion-reduce:animate-none" aria-label="Thinking" />
+                          )}
+                        </li>
+                      )}
+                    </ol>
+                    {interview.failed && (
+                      <p className="mt-3 text-xs text-neutral-300">
+                        The interviewer isn&apos;t available right now. Try the questions above, or email{" "}
+                        <a href={`mailto:${SITE.email}`} className="text-amber-300 underline underline-offset-2">
+                          {SITE.email}
+                        </a>
+                        .
+                      </p>
+                    )}
+                    {interviewing && interview.pending === null && (
+                      <p className="mt-3 text-xs text-neutral-400">
+                        Question {answersGiven} of {INTERVIEW_ANSWERS - 1}. Answer below.
+                      </p>
+                    )}
+                    {interview.done && <Actions show={interview.show} />}
+                  </>
                 )}
-              </p>
-            )}
-
-            {run.finished && run.matches && run.matches.length > 0 && (
-              <ul className="mt-4 space-y-2 border-t border-white/10 pt-3">
-                {run.matches.map((m) => (
-                  <li key={m.skill} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-medium text-amber-300">{m.skill}</span>
-                    {m.evidence.map((ev) => (
-                      <Link
-                        key={ev.label}
-                        href={ev.href}
-                        onClick={onClose}
-                        className="text-xs text-neutral-300 underline decoration-white/25 underline-offset-2 hover:text-white hover:decoration-amber-400"
-                      >
-                        {ev.label}
-                      </Link>
-                    ))}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {run.finished && run.answer.links && (
-              <div className="mt-4 flex flex-wrap gap-3">
-                {run.answer.links.map((l) => (
-                  <a
-                    key={l.label}
-                    href={l.href}
-                    className="inline-flex items-center gap-1 text-xs text-amber-300 hover:text-amber-200"
-                  >
-                    {l.label}
-                    <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                  </a>
-                ))}
               </div>
             )}
-          </div>
-        )}
-        </>
+
+            {mode === "note" && note && (
+              <form onSubmit={sendNote} className="mt-5 space-y-2">
+                {note.status === "sent" ? (
+                  <p className="flex items-start gap-2 text-neutral-100" role="status">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+                    Sent. Femi will reply to {note.email}.
+                  </p>
+                ) : (
+                  <>
+                    <label htmlFor={`${id}-note`} className="block text-xs text-neutral-400">
+                      {note.drafting ? "Drafting a note from your conversation..." : "Here's a draft from your conversation. Edit it as you like."}
+                    </label>
+                    <textarea
+                      id={`${id}-note`}
+                      value={note.draft}
+                      onChange={(e) => setNote({ ...note, draft: e.target.value })}
+                      readOnly={note.drafting}
+                      rows={5}
+                      maxLength={2000}
+                      placeholder="Hi Femi, ..."
+                      className={cn(field, "resize-none")}
+                    />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="sr-only">Your email (required)</span>
+                        <input
+                          type="email"
+                          required
+                          value={note.email}
+                          onChange={(e) => setNote({ ...note, email: e.target.value })}
+                          placeholder="Your email"
+                          autoComplete="email"
+                          className={field}
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="sr-only">Your name (optional)</span>
+                        <input
+                          value={note.name}
+                          onChange={(e) => setNote({ ...note, name: e.target.value })}
+                          placeholder="Your name (optional)"
+                          autoComplete="name"
+                          className={field}
+                        />
+                      </label>
+                    </div>
+                    {/* Honeypot for bots: hidden from people and screen readers. */}
+                    <input
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      autoComplete="off"
+                      value={note.website}
+                      onChange={(e) => setNote({ ...note, website: e.target.value })}
+                      className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                      name="website"
+                    />
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="submit"
+                        disabled={note.drafting || note.status === "sending" || !note.draft.trim()}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-1.5 text-xs font-medium text-neutral-950 transition-transform duration-150 active:scale-[0.97] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                      >
+                        {note.status === "sending" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                        Send to Femi
+                      </button>
+                      <span className="text-[11px] text-neutral-400">The note and this conversation go to Femi by email.</span>
+                    </div>
+                    {(note.status === "unavailable" || note.status === "error") && (
+                      <p className="text-xs text-neutral-300" role="alert">
+                        {note.status === "unavailable" ? "Sending from here isn't set up yet." : "That didn't send."}{" "}
+                        <a href={mailto(note)} className="text-amber-300 underline underline-offset-2">
+                          Open it in your email app
+                        </a>{" "}
+                        instead.
+                      </p>
+                    )}
+                  </>
+                )}
+              </form>
+            )}
+
+            {run && (mode === "ask" || mode === "fit") && (
+              <div className="mt-5" aria-live="polite" aria-busy={!run.finished}>
+                <p className="mb-3 text-neutral-400">
+                  <span className="sr-only">You asked: </span>
+                  {run.question}
+                </p>
+                <ol className="mb-3 space-y-1 font-mono text-xs" aria-label="Steps">
+                  {run.steps.map((s) => (
+                    <li key={s.name} className="flex items-center gap-2 text-neutral-400">
+                      {s.done ? (
+                        <Check className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                      ) : (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                      )}
+                      <span>
+                        <span className="text-neutral-400/80">tool_call:</span> {s.name}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <div className={cn("space-y-2 leading-relaxed text-neutral-100", run.kind === "pitch" && "rounded-xl bg-white/[0.04] p-3")}>
+                  {run.typed.map((t, i) => (
+                    <p key={i} className={run.kind === "pitch" && i === 0 ? "font-display text-base font-medium text-white" : undefined}>
+                      {run.live ? <Linkified text={t} onNavigate={onClose} /> : t}
+                    </p>
+                  ))}
+                </div>
+
+                {run.finished && run.savedAt && (
+                  <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-400">
+                    <span>Saved answer from {ago(run.savedAt)}.</span>
+                    {run.retry && (
+                      <button
+                        type="button"
+                        onClick={run.retry}
+                        className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                      >
+                        <RotateCw className="h-3 w-3" aria-hidden="true" />
+                        Ask again
+                      </button>
+                    )}
+                  </p>
+                )}
+
+                {run.finished && run.kind === "fit" && run.matches && run.matches.length > 0 && (
+                  <ul className="mt-4 space-y-2 border-t border-white/10 pt-3">
+                    {run.matches.map((m) => (
+                      <li key={m.skill} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="font-medium text-amber-300">{m.skill}</span>
+                        {m.evidence.map((ev) => (
+                          <Link
+                            key={ev.label}
+                            href={ev.href}
+                            onClick={onClose}
+                            className="text-xs text-neutral-300 underline decoration-white/25 underline-offset-2 hover:text-white hover:decoration-amber-400"
+                          >
+                            {ev.label}
+                          </Link>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {run.finished && run.answer.links && (
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {run.answer.links.map((l) => (
+                      <a
+                        key={l.label}
+                        href={l.href}
+                        className="inline-flex items-center gap-1 text-xs text-amber-300 hover:text-amber-200"
+                      >
+                        {l.label}
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                {run.finished && run.live && (
+                  <Actions show={run.show} pitch={run.kind === "pitch" ? run.typed : undefined} />
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
 
       <form onSubmit={onAsk} className="flex items-center gap-2 border-t border-white/10 px-4 py-2.5">
         <label htmlFor={`${id}-q`} className="sr-only">
-          Ask your own question
+          {interviewing ? "Your answer" : "Ask your own question"}
         </label>
         <span className="font-mono text-xs text-amber-400" aria-hidden="true">
           &gt;
         </span>
         <input
+          ref={inputRef}
           id={`${id}-q`}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask your own question"
+          placeholder={interviewing ? "Your answer" : "Ask your own question"}
+          maxLength={interviewing ? 600 : 500}
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-1 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
         />
         <button
           type="submit"
-          aria-label="Ask"
+          aria-label={interviewing ? "Send answer" : "Ask"}
           className="rounded-md p-1 text-neutral-400 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
         >
           <CornerDownLeft className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
       <p className="px-4 pb-3 text-[11px] text-neutral-400">
-        {run && !run.live
+        {run && !run.live && mode !== "interview" && mode !== "note"
           ? "Claude isn't available right now, so this is an answer I wrote myself."
           : "Answers by Claude, reading my CV and projects. It can make mistakes."}
       </p>

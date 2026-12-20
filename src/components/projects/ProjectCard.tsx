@@ -16,6 +16,8 @@ export function ProjectCard({ project }: ProjectCardProps) {
   return (
     <article
       data-island-status={`Viewing ${project.name}`}
+      data-project={project.slug}
+      data-project-name={project.name}
       data-tooltip="Open case study"
       className={cn(
         "project-card group relative rounded-xl border border-border bg-card",

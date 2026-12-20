@@ -9,15 +9,19 @@ import type { Evidence, FitMatch } from "./roleFit";
 const KEY = "ask-history";
 const MAX = 25;
 
+export type SavedMode = "ask" | "fit" | "pitch";
+
 export interface SavedAnswer {
   key: string;
-  mode: "ask" | "fit";
+  mode: SavedMode;
   question: string;
   paragraphs: string[];
   matches?: FitMatch[];
   links?: Evidence[];
   /** A short preview of the pasted job description, for fit checks. */
   jdPreview?: string;
+  /** Project slugs the answer pointed at, for "Show me on the page". */
+  show?: string[];
   at: number;
 }
 
@@ -29,8 +33,8 @@ function hash(text: string) {
 
 const normalise = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export function keyFor(mode: "ask" | "fit", input: string) {
-  return mode === "fit" ? `fit:${hash(normalise(input))}` : `ask:${normalise(input)}`;
+export function keyFor(mode: SavedMode, input: string) {
+  return mode === "ask" ? `ask:${normalise(input)}` : `${mode}:${hash(normalise(input))}`;
 }
 
 export function readHistory(): SavedAnswer[] {

@@ -264,6 +264,12 @@ html.theme-vt::view-transition-new(root) {
   animation: caret-blink 1.1s steps(1) infinite;
 }
 
+/* Ask page tour: the card the guide is pointing at. */
+[data-tour] {
+  border-color: hsl(var(--accent)) !important;
+  box-shadow: 0 0 0 4px hsl(var(--accent) / 0.25), 0 18px 40px -12px hsl(var(--accent) / 0.35) !important;
+}
+
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .caret-blink { animation: none; }
