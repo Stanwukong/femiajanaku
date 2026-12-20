@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Container } from "@/components/ui/Container";
 import { playSound } from "@/lib/sound";
 import { NudgeText } from "@/components/home/hero/NudgeText";
-import { ApperioCard } from "@/components/home/hero/ApperioCard";
+import { AskHint } from "@/components/home/hero/AskHint";
 import { LagosLine } from "@/components/home/hero/LagosLine";
 import { WorkedWith } from "@/components/home/hero/WorkedWith";
 import { MatchChip } from "@/components/home/hero/MatchChip";
@@ -72,9 +72,9 @@ export function Hero() {
                 <span className="absolute inset-0 flex items-center justify-center font-mono text-[0.34em] leading-none">
                   &gt;<span className="caret-blink">_</span>
                 </span>
+                <AskHint hidden={askOpen} />
               </button>
               <NudgeText text={REST} className="text-muted-foreground" />
-              <ApperioCard />
               <span aria-hidden="true">.</span>
             </p>
             {askOpen && <AskPanel id={PANEL_ID} onClose={closeAsk} anchorRef={tileRef} />}

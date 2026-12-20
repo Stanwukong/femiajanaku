@@ -249,13 +249,15 @@ export default function Island() {
             aria-label={open ? "Close the island" : "Open the island: greetings and mini games"}
             data-tooltip={open ? undefined : "Tap to play"}
             className={cn(
-              "flex h-10 items-center gap-2 pl-2 pr-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400",
-              open ? "w-full rounded-t-[24px] pt-2" : "rounded-[14px]"
+              "flex h-10 items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400",
+              open ? "w-full rounded-t-[24px] pl-2 pr-3.5 pt-2" : "rounded-[14px] px-3.5"
             )}
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-amber-400/15 text-amber-400">
-              <TimeIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+            {open && (
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] bg-amber-400/15 text-amber-400">
+                <TimeIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            )}
             {open ? (
               <span className="flex flex-1 items-baseline justify-between gap-4 pr-1">
                 <span className="text-sm font-medium">{greeting(hour)}</span>

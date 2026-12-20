@@ -1,6 +1,7 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import { COLORS, type Matrix } from "../matrix";
+import { GameLoading } from "./GameLoading";
 
 export interface GameProps {
   /** Leave the game and go back to the island menu. */
@@ -39,7 +40,7 @@ export const GAMES: GameEntry[] = [
       m.set(15, 8, COLORS.accent);
       m.sprite(14, 10, [".#.", "###"], COLORS.accent);
     },
-    component: dynamic(() => import("./BugHunt"), { ssr: false }),
+    component: dynamic(() => import("./BugHunt"), { ssr: false, loading: GameLoading }),
   },
   {
     id: "penalty",
@@ -57,7 +58,7 @@ export const GAMES: GameEntry[] = [
       m.set(14, 9, COLORS.accentDim);
       m.sprite(14, 10, ["##", "##"], COLORS.accent);
     },
-    component: dynamic(() => import("./Penalty"), { ssr: false }),
+    component: dynamic(() => import("./Penalty"), { ssr: false, loading: GameLoading }),
   },
   {
     id: "blockbreaker",
@@ -74,6 +75,6 @@ export const GAMES: GameEntry[] = [
       m.set(17, 8, COLORS.on);
       for (let x = 11; x <= 17; x++) m.set(x, 11, COLORS.accent);
     },
-    component: dynamic(() => import("./BlockBreaker"), { ssr: false }),
+    component: dynamic(() => import("./BlockBreaker"), { ssr: false, loading: GameLoading }),
   },
 ];

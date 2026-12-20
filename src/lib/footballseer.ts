@@ -10,6 +10,20 @@ const REVALIDATE = 1800; // fixtures update once a day; half an hour is plenty
 /** Big leagues first: a visitor is likelier to know these teams. */
 const PRIORITY = ["E0", "SP1", "I1", "D1", "F1", "N1", "P1", "SC0", "E1"];
 
+/**
+ * Clubs most visitors will know, spelled as football-data.co.uk spells them.
+ * A match between two of these beats one with a single big club.
+ */
+const BIG_CLUBS = new Set([
+  "Arsenal", "Chelsea", "Liverpool", "Man City", "Man United", "Tottenham", "Newcastle",
+  "Real Madrid", "Barcelona", "Ath Madrid",
+  "Bayern Munich", "Dortmund",
+  "Juventus", "Inter", "Milan", "Napoli",
+  "Paris SG",
+  "Ajax", "PSV Eindhoven", "Benfica", "Porto", "Sp Lisbon", "Celtic", "Rangers",
+]);
+const fame = (f: { home: string; away: string }) => Number(BIG_CLUBS.has(f.home)) + Number(BIG_CLUBS.has(f.away));
+
 export type Outcome = "1" | "X" | "2";
 
 interface RawFixture {
@@ -84,14 +98,22 @@ export async function getFeaturedMatch(now = Date.now()): Promise<Match | null> 
     .sort((a, b) => a.kickoff.getTime() - b.kickoff.getTime());
   if (!upcoming.length) return null;
 
-  // The soonest match from a big league within three days, else just the soonest.
-  const soon = upcoming.filter(({ kickoff }) => kickoff.getTime() < now + 3 * 86_400_000);
   const rank = (code: string) => {
     const i = PRIORITY.indexOf(code);
     return i === -1 ? PRIORITY.length : i;
   };
+  const within = (hours: number) => upcoming.filter(({ kickoff }) => kickoff.getTime() < now + hours * 3_600_000);
+
+  // The biggest game in the next 30 hours (both clubs famous beats one), then
+  // the bigger league, then the earlier kick-off. With no famous club playing
+  // that soon, the soonest big-league match within three days, else the soonest.
+  const today = within(30).filter(({ f }) => fame(f) > 0);
   const best =
-    [...soon].sort((a, b) => rank(a.f.league) - rank(b.f.league) || a.kickoff.getTime() - b.kickoff.getTime())[0] ??
+    [...today].sort(
+      (a, b) =>
+        fame(b.f) - fame(a.f) || rank(a.f.league) - rank(b.f.league) || a.kickoff.getTime() - b.kickoff.getTime(),
+    )[0] ??
+    [...within(72)].sort((a, b) => rank(a.f.league) - rank(b.f.league) || a.kickoff.getTime() - b.kickoff.getTime())[0] ??
     upcoming[0];
 
   const { f, kickoff } = best;
