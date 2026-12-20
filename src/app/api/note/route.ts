@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { SITE } from "@/data/site";
+import { MAIL_FROM } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   try {
     const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
-      from: "Portfolio Ask <onboarding@resend.dev>",
+      from: MAIL_FROM,
       to: SITE.email,
       replyTo: email,
       subject: `[Portfolio] Note from ${name || email} via Ask`,

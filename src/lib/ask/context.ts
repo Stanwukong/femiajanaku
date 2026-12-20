@@ -73,7 +73,11 @@ For a role fit check, write: one sentence with your overall read (strong fit, go
 
 Showing projects on the page: when particular projects back up your answer, end with one final line in exactly this form, using slugs from the profile links, most relevant first, at most three:
 SHOW: apperio, cay
-Leave the line out when no project is relevant. Never mention this line in the answer itself.`;
+Leave the line out when no project is relevant. Never mention this line in the answer itself.
+
+Gaps: when the visitor asks something about Femi that the profile doesn't answer, say so as usual, then end with one final line in exactly this form, naming what they wanted to know in under ten words:
+GAP: his experience with Kubernetes
+Only for real questions about Femi the profile can't answer; not for off-topic questions. Never mention this line either.`;
 
 /** Extra instructions for the one-page pitch a recruiter can forward. */
 export const PITCH_PROMPT = `Task: write a short brief a recruiter can forward to a hiring manager, making the honest case for Femi for the role in <job_description>.

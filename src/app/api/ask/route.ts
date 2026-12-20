@@ -7,6 +7,8 @@ import {
   PITCH_PROMPT,
   SYSTEM_PROMPT,
 } from "@/lib/ask/context";
+import { splitShow } from "@/lib/ask/show";
+import { reportGap } from "@/lib/ask/gaps";
 
 export const dynamic = "force-dynamic";
 
@@ -143,15 +145,21 @@ export async function POST(req: Request) {
   const encoder = new TextEncoder();
   const readable = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let full = "";
       try {
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            full += event.delta.text;
             controller.enqueue(encoder.encode(event.delta.text));
           }
         }
         const final = await stream.finalMessage();
         if (final.stop_reason === "refusal") {
           controller.enqueue(encoder.encode("\n\nI can only answer questions about Femi and his work."));
+        } else if (body.mode === "ask") {
+          // A question the profile couldn't answer: tell Femi, so he can add it.
+          const { body: answer, gap } = splitShow(full);
+          if (gap) await reportGap(String(body.question), answer, gap);
         }
       } catch (err) {
         if (err instanceof Anthropic.RateLimitError) {

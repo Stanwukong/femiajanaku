@@ -2,6 +2,7 @@
 
 import { Resend } from "resend";
 import { SITE } from "@/data/site";
+import { MAIL_FROM } from "@/lib/mail";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -32,7 +33,7 @@ export async function sendContactEmail(
 
   try {
     await resend.emails.send({
-      from: "Portfolio Contact <onboarding@resend.dev>",
+      from: MAIL_FROM,
       to: SITE.email,
       replyTo: email,
       subject: `[Portfolio] ${subjectMap[subject] || subject} — ${name}`,

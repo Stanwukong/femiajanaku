@@ -38,7 +38,7 @@ export function AskHint({ hidden }: { hidden: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        "pointer-events-none absolute bottom-[calc(100%-0.05em)] left-[78%] hidden items-end gap-0.5 whitespace-nowrap sm:flex",
+        "pointer-events-none absolute bottom-[calc(100%+6px)] left-[88%] hidden items-end gap-0.5 whitespace-nowrap sm:flex",
         "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-500 motion-safe:delay-700 motion-safe:fill-mode-both"
       )}
     >

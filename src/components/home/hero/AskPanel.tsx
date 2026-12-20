@@ -13,7 +13,10 @@ import {
   Loader2,
   Mail,
   MapPin,
+  Mic,
   RotateCw,
+  Square,
+  Volume2,
   X,
 } from "lucide-react";
 import {
@@ -39,6 +42,9 @@ import { paragraphsOf, splitShow, visibleWhileStreaming } from "@/lib/ask/show";
 import { runTour } from "@/lib/ask/tour";
 import { pitchAsEmail, printPitch } from "@/lib/ask/pitch";
 import { useLenis } from "@/components/layout/SmoothScroll";
+import { islandClear, islandStatus } from "@/lib/island-bus";
+import { PROJECTS } from "@/data/projects";
+import { speak, startRecording, transcribe, voiceSupported, type Recording, type Speech } from "@/lib/voice/engine";
 import { SITE } from "@/data/site";
 import { cn } from "@/lib/utils";
 
@@ -99,6 +105,38 @@ const ROLES = [
 ];
 /** The role, then three answers. Matches INTERVIEW_ANSWERS on the server. */
 const INTERVIEW_ANSWERS = 4;
+
+// ---------------------------------------------------------------- narration
+// While the agent works, the island says what it's doing: reading the CV or
+// the job description, then each project as the answer cites it.
+
+const PROJECT_NAMES = new Map(PROJECTS.map((p) => [p.slug, p.name]));
+
+function narrate(text: string, done = false) {
+  islandStatus({ id: "agent", text, icon: done ? "check" : "eye", ttl: done ? 2500 : undefined });
+}
+
+/** Narrates each project the first time the streaming text links to it. */
+function narrateCitations(text: string, seen: Set<string>) {
+  for (const m of text.matchAll(/\/projects\/([a-z0-9-]+)/g)) {
+    const slug = m[1];
+    if (seen.has(slug) || !PROJECT_NAMES.has(slug)) continue;
+    seen.add(slug);
+    narrate(`Reading the ${PROJECT_NAMES.get(slug)} case study`);
+  }
+}
+
+/** Longest a voice question can run before recording stops by itself. */
+const MAX_RECORDING_MS = 20_000;
+
+type VoiceState =
+  | { state: "idle" }
+  | { state: "recording" }
+  | { state: "loading"; progress: number }
+  | { state: "transcribing" }
+  | { state: "error"; message: string };
+
+type Speaking = { key: string; state: "loading" | "playing"; progress: number } | null;
 
 /** Turn site paths the model mentions (/projects/apperio, /resume) into links. */
 function Linkified({ text, onNavigate }: { text: string; onNavigate: () => void }) {
@@ -226,6 +264,13 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   const [interview, setInterview] = useState<Interview | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [copied, setCopied] = useState(false);
+  const [voice, setVoice] = useState<VoiceState>({ state: "idle" });
+  const [speaking, setSpeaking] = useState<Speaking>(null);
+  const recordingRef = useRef<Recording | null>(null);
+  const recordTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speechRef = useRef<Speech | null>(null);
+  const [canVoice, setCanVoice] = useState(false);
+  useEffect(() => setCanVoice(voiceSupported()), []);
 
   useEffect(() => setHistory(readHistory()), []);
   const reduced =
@@ -262,8 +307,17 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     };
   }, [onClose, anchorRef]);
 
-  // Stop any stream in flight when the panel closes.
-  useEffect(() => () => void runId.current++, []);
+  // Stop any stream, recording or speech in flight when the panel closes.
+  useEffect(
+    () => () => {
+      runId.current++;
+      recordingRef.current?.cancel();
+      speechRef.current?.stop();
+      if (recordTimer.current) clearTimeout(recordTimer.current);
+      islandClear("agent");
+    },
+    [],
+  );
 
   /** Plays a scripted answer: the steps tick, then the text types out. */
   const stream = useCallback(
@@ -378,10 +432,13 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         live: true,
       });
 
+      narrate(kind === "ask" ? "Reading Femi's CV" : "Reading the job description");
+      const cited = new Set<string>();
       let first = true;
       const text = await postStream(
         payload,
         (t) => {
+          narrateCitations(t, cited);
           const wasFirst = first;
           first = false;
           setRun((r) =>
@@ -396,9 +453,11 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
       );
       if (!alive()) return;
       if (text === null) {
+        islandClear("agent");
         stream(kind, q, fallback, matches);
         return;
       }
+      narrate(kind === "pitch" ? "Pitch ready" : "Answer ready", true);
       const { body, show } = splitShow(text);
       const paragraphs = paragraphsOf(body);
       setRun((r) =>
@@ -462,18 +521,27 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     const my = ++runId.current;
     const alive = () => runId.current === my;
     setInterview((iv) => ({ turns, pending: "", done: false, failed: false, show: iv?.show ?? [] }));
+    const wrapping = turns.filter((t) => t.role === "user").length >= INTERVIEW_ANSWERS;
+    narrate(wrapping ? "Matching your team to Femi's work" : "Thinking about your answer");
+    const cited = new Set<string>();
     const text = await postStream(
       { mode: "interview", turns },
-      (t) => setInterview((iv) => iv && { ...iv, pending: visibleWhileStreaming(t) }),
+      (t) => {
+        narrateCitations(t, cited);
+        setInterview((iv) => iv && { ...iv, pending: visibleWhileStreaming(t) });
+      },
       alive,
     );
     if (!alive()) return;
     if (text === null) {
+      islandClear("agent");
       setInterview((iv) => iv && { ...iv, pending: null, failed: true });
       return;
     }
     const { body, show } = splitShow(text);
-    const done = turns.filter((t) => t.role === "user").length >= INTERVIEW_ANSWERS;
+    const done = wrapping;
+    if (done) narrate("Your read is ready", true);
+    else islandClear("agent");
     setInterview({ turns: [...turns, { role: "assistant", text: body }], pending: null, done, failed: false, show });
     if (!done) inputRef.current?.focus();
   };
@@ -502,12 +570,15 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
     const alive = () => runId.current === my;
     setNote({ conversation, draft: "", drafting: true, email: "", name: "", website: "", status: "idle" });
     setMode("note");
+    narrate("Drafting your note");
     const text = await postStream(
       { mode: "draft", conversation },
       (t) => setNote((n) => n && { ...n, draft: t.trim() }),
       alive,
     );
     if (!alive()) return;
+    if (text) narrate("Draft ready", true);
+    else islandClear("agent");
     setNote((n) => n && { ...n, draft: (text ?? n.draft).trim(), drafting: false });
   };
 
@@ -564,8 +635,9 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
   };
 
   /** Show me / copy / PDF / note buttons under a finished answer. */
-  const Actions = ({ show, pitch }: { show: string[]; pitch?: string[] }) => (
+  const Actions = ({ show, pitch, say }: { show: string[]; pitch?: string[]; say: string }) => (
     <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+      {canVoice && <ListenButton text={say} />}
       {show.length > 0 && (
         <button type="button" onClick={() => startTour(show)} className={cn(actionBtn, "border-amber-400/40 text-amber-200")}>
           <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
@@ -593,22 +665,109 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
 
   // ---------------------------------------------------------------- forms
 
-  const onAsk = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = question.trim();
-    if (!q) return;
+  /** Sends a question, or an interview answer. Returns false if it has to wait. */
+  const submit = (q: string): boolean => {
+    if (!q) return false;
     // Still replying: keep what they typed and let them send it once it's done.
-    if (interviewing && interview.pending !== null) return;
+    if (interviewing && interview.pending !== null) return false;
     setQuestion("");
     if (interviewing) {
       sendTurns([...interview.turns, { role: "user", text: q.slice(0, 600) }]);
-      return;
+      return true;
     }
     setInterview(null);
     const pid = routeQuestion(q);
-    if (pid === "fit") return ask("fit", q);
+    if (pid === "fit") {
+      ask("fit", q);
+      return true;
+    }
     live("ask", q, { mode: "ask", question: q.slice(0, 500) }, pid ? presetAnswer(pid) : FALLBACK, ["read_cv"]);
+    return true;
   };
+  // Voice finishes after an await, so it calls the latest submit through a ref.
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+
+  const onAsk = (e: React.FormEvent) => {
+    e.preventDefault();
+    submit(question.trim());
+  };
+
+  // ---------------------------------------------------------------- voice
+
+  const stopRecording = async () => {
+    const rec = recordingRef.current;
+    if (!rec) return;
+    recordingRef.current = null;
+    if (recordTimer.current) clearTimeout(recordTimer.current);
+    setVoice({ state: "transcribing" });
+    try {
+      const audio = await rec.stop();
+      let loading = false;
+      const text = await transcribe(audio, (p) => {
+        if (p < 1) {
+          loading = true;
+          setVoice({ state: "loading", progress: p });
+        } else if (loading) {
+          setVoice({ state: "transcribing" });
+        }
+      });
+      setVoice({ state: "idle" });
+      if (!text || /^\[.*\]$/.test(text)) {
+        setVoice({ state: "error", message: "I didn't catch that. Try again, a little closer to the mic." });
+        return;
+      }
+      // Can't send yet (still replying): leave it in the box to send.
+      if (!submitRef.current(text)) setQuestion(text);
+    } catch {
+      setVoice({ state: "error", message: "Voice didn't work in this browser. Typing works too." });
+    }
+  };
+
+  const toggleRecording = async () => {
+    if (voice.state === "recording") return stopRecording();
+    if (voice.state === "loading" || voice.state === "transcribing") return;
+    speechRef.current?.stop();
+    try {
+      recordingRef.current = await startRecording();
+      setVoice({ state: "recording" });
+      recordTimer.current = setTimeout(stopRecording, MAX_RECORDING_MS);
+    } catch {
+      setVoice({ state: "error", message: "I couldn't use the microphone. Check the browser's permission." });
+    }
+  };
+
+  const toggleSpeech = (key: string, text: string) => {
+    if (speaking?.key === key) {
+      speechRef.current?.stop();
+      speechRef.current = null;
+      setSpeaking(null);
+      return;
+    }
+    speechRef.current?.stop();
+    setSpeaking({ key, state: "playing", progress: 1 });
+    const speech = speak(text, (p) =>
+      setSpeaking((s) => (s && s.key === key ? { ...s, state: p < 1 ? "loading" : "playing", progress: p } : s)),
+    );
+    speechRef.current = speech;
+    speech.done.then(() => {
+      if (speechRef.current === speech) {
+        speechRef.current = null;
+        setSpeaking(null);
+      }
+    });
+  };
+
+  function ListenButton({ text }: { text: string }) {
+    const key = text.slice(0, 80);
+    const mine = speaking?.key === key ? speaking : null;
+    return (
+      <button type="button" onClick={() => toggleSpeech(key, text)} className={actionBtn} aria-pressed={!!mine}>
+        {mine ? <Square className="h-3.5 w-3.5" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />}
+        {!mine ? "Listen" : mine.state === "loading" ? `Loading voice ${Math.round(mine.progress * 100)}%` : "Stop"}
+      </button>
+    );
+  }
 
   const runFit = (kind: "fit" | "pitch") => {
     if (!jd.trim()) {
@@ -838,7 +997,12 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
                         Question {answersGiven} of {INTERVIEW_ANSWERS - 1}. Answer below.
                       </p>
                     )}
-                    {interview.done && <Actions show={interview.show} />}
+                    {interview.done && (
+                      <Actions
+                        show={interview.show}
+                        say={interview.turns.filter((t) => t.role === "assistant").pop()?.text ?? ""}
+                      />
+                    )}
                   </>
                 )}
               </div>
@@ -1005,7 +1169,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
                 )}
 
                 {run.finished && run.live && (
-                  <Actions show={run.show} pitch={run.kind === "pitch" ? run.typed : undefined} />
+                  <Actions show={run.show} pitch={run.kind === "pitch" ? run.typed : undefined} say={run.typed.join(" ")} />
                 )}
               </div>
             )}
@@ -1030,6 +1194,29 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-1 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none"
         />
+        {canVoice && (
+          <button
+            type="button"
+            onClick={toggleRecording}
+            aria-pressed={voice.state === "recording"}
+            aria-label={voice.state === "recording" ? "Stop and send" : "Ask out loud"}
+            data-tooltip={voice.state === "idle" ? "Speak your question" : undefined}
+            disabled={voice.state === "loading" || voice.state === "transcribing"}
+            className={cn(
+              "relative rounded-md p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 disabled:opacity-60",
+              voice.state === "recording" ? "text-red-400" : "text-neutral-400 hover:text-white"
+            )}
+          >
+            {voice.state === "loading" || voice.state === "transcribing" ? (
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : (
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            )}
+            {voice.state === "recording" && (
+              <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 motion-safe:animate-pulse" aria-hidden="true" />
+            )}
+          </button>
+        )}
         <button
           type="submit"
           aria-label={interviewing ? "Send answer" : "Ask"}
@@ -1038,8 +1225,16 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
           <CornerDownLeft className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
-      <p className="px-4 pb-3 text-[11px] text-neutral-400">
-        {run && !run.live && mode !== "interview" && mode !== "note"
+      <p className="px-4 pb-3 text-[11px] text-neutral-400" aria-live="polite">
+        {voice.state === "recording"
+          ? "Listening. Tap the mic again to send."
+          : voice.state === "loading"
+            ? `Downloading the speech model, ${Math.round(voice.progress * 100)}%. First time only; it runs in your browser.`
+            : voice.state === "transcribing"
+              ? "Turning your voice into text, on your device."
+              : voice.state === "error"
+                ? voice.message
+                : run && !run.live && mode !== "interview" && mode !== "note"
           ? "Claude isn't available right now, so this is an answer I wrote myself."
           : "Answers by Claude, reading my CV and projects. It can make mistakes."}
       </p>
