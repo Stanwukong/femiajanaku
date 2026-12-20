@@ -59,4 +59,21 @@ export const GAMES: GameEntry[] = [
     },
     component: dynamic(() => import("./Penalty"), { ssr: false }),
   },
+  {
+    id: "blockbreaker",
+    name: "Block Breaker",
+    blurb: "Clear the wall. Don't drop the ball.",
+    preview: (m) => {
+      const colors = [COLORS.red, COLORS.accent, COLORS.green, COLORS.on];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 6; c++) {
+          if (r === 3 && (c === 2 || c === 3)) continue;
+          for (let i = 0; i < 4; i++) m.set(1 + c * 5 + i, 1 + r * 2, colors[r]);
+        }
+      }
+      m.set(17, 8, COLORS.on);
+      for (let x = 11; x <= 17; x++) m.set(x, 11, COLORS.accent);
+    },
+    component: dynamic(() => import("./BlockBreaker"), { ssr: false }),
+  },
 ];

@@ -5,7 +5,8 @@ import { Bio } from "@/components/about/Bio";
 import { Skills } from "@/components/about/Skills";
 import { Timeline } from "@/components/about/Timeline";
 import { SpotifyPlayer } from "@/components/about/SpotifyPlayer";
-import { OffTheClock } from "@/components/about/OffTheClock";
+// Off the clock is hidden for now. TODO(femi): bring it back with
+// `import { OffTheClock } from "@/components/about/OffTheClock";` and <OffTheClock /> under SpotifyPlayer.
 import { ProjectGrid } from "@/components/projects/ProjectGrid";
 import { ContactSection } from "@/components/contact/ContactSection";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -39,7 +40,6 @@ export default function HomePage() {
         <Bio />
         <Skills />
         <SpotifyPlayer />
-        <OffTheClock />
       </div>
 
       <div id="experience" className="scroll-mt-16">
