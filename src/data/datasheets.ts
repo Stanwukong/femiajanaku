@@ -48,7 +48,6 @@ export const DATASHEETS: Record<string, Datasheet> = {
       { value: "83%", label: "basketball, same bar" },
     ],
   },
-  // TODO(femi): test.app.vendbite.com no longer resolves. Swap in a working URL (or drop `url`), then turn the ping back on.
   vendbite: { ratings: [] },
   swiftship: { live: "ping", ratings: [{ value: "150+", label: "countries tracked" }] },
   cloudify: { live: "ping", ratings: [] },

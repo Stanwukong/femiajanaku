@@ -193,7 +193,6 @@ export const PROJECTS: Project[] = [
     name: "VendBite",
     description: "Platform connecting users to curated dining, catering, and delivery services.",
     longDescription: "VendBite is a comprehensive food service platform that connects users with local restaurants, catering services, and delivery options for events and daily dining. Built modular React components for event creation, ticketing, and attendee management. Reduced page load time by 40% via code splitting and lazy loading.",
-    url: "https://test.app.vendbite.com/",
     image: "/vendbite.png",
     tags: ["Platform", "SaaS"],
     stack: ["Next.js", "Tailwind CSS", "Zustand", "AWS"],
