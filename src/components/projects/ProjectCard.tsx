@@ -1,6 +1,7 @@
 import { Link } from "next-view-transitions";
 import { ArrowUpRight } from "lucide-react";
 import { ProjectMedia } from "@/components/projects/ProjectMedia";
+import { MatchChip } from "@/components/home/hero/MatchChip";
 import { cn } from "@/lib/utils";
 import type { Project } from "@/types";
 
@@ -45,6 +46,13 @@ export function ProjectCard({ project }: ProjectCardProps) {
           />
         </div>
         <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{project.description}</p>
+        {project.slug === "footballseer" && (
+          // Above the card's stretched link, so the chip stays its own control.
+          <div className="relative z-10 mb-4">
+            <p className="mb-1.5 text-xs text-muted-foreground">Live from the model, today&apos;s pick:</p>
+            <MatchChip />
+          </div>
+        )}
         <div className="flex flex-wrap gap-1.5">
           {project.stack.map((tech) => (
             <span

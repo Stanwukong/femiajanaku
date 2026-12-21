@@ -90,7 +90,9 @@ export default function Island() {
   const [index, setIndex] = useState(0);
   const [ownStatus, setStatus] = useState<IslandStatus | null>(null);
   const [standing, setStanding] = useState<IslandStatus | null>(null);
-  const status = ownStatus ?? standing;
+  // Page statuses take the pill over; music only changes the ambient scene.
+  const status = ownStatus;
+  const music = standing?.icon === "music" ? standing : null;
   const [announcement, setAnnouncement] = useState("");
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
 
@@ -247,7 +249,7 @@ export default function Island() {
             aria-expanded={open}
             aria-controls={open ? PANEL_ID : undefined}
             aria-label={open ? "Close the island" : "Open the island: greetings and mini games"}
-            data-tooltip={open ? undefined : "Tap to play"}
+            data-tooltip={open ? undefined : music ? `Femi is playing ${music.text}` : "Tap to play"}
             className={cn(
               "flex h-10 items-center gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400",
               open ? "w-full rounded-t-[24px] pl-2 pr-3.5 pt-2" : "rounded-[14px] px-3.5"
@@ -275,7 +277,7 @@ export default function Island() {
                 <span className="max-w-[min(15rem,55vw)] truncate">{status.text}</span>
               </span>
             ) : (
-              <Ambient cols={narrow ? 14 : 24} animate={!reduced} />
+              <Ambient cols={narrow ? 14 : 24} animate={!reduced} music={Boolean(music)} />
             )}
           </button>
 

@@ -35,13 +35,22 @@ export async function switchTheme(
   const next: Theme = current === "dark" ? "light" : "dark";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Colour transitions on cards, borders and the dot grid would otherwise run
+  // inside the reveal and show as a flicker, so they're paused for the switch.
+  const freeze = document.createElement("style");
+  freeze.textContent = "*,*::before,*::after{transition:none!important}";
+  const thaw = () =>
+    requestAnimationFrame(() => requestAnimationFrame(() => freeze.remove()));
+
   const commit = () => {
+    document.head.appendChild(freeze);
     applyClass(next);
     setTheme(next);
   };
 
   if (reduced) {
     commit();
+    thaw();
     return;
   }
 
@@ -53,6 +62,7 @@ export async function switchTheme(
   const doc = document as VTDocument;
   if (!doc.startViewTransition) {
     commit();
+    thaw();
     return;
   }
 
@@ -90,5 +100,6 @@ export async function switchTheme(
     // Transition skipped (e.g. another one started): the theme is already set.
   } finally {
     root.classList.remove("theme-vt");
+    thaw();
   }
 }

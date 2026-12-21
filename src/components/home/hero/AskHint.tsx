@@ -7,8 +7,8 @@ const SEEN_KEY = "ask-hint-seen";
 
 /**
  * A handwritten "click me" with an arrow curving down to the Ask tile. It sits
- * above the tile (absolutely placed, so nothing shifts) and goes away for good
- * once the panel has been opened. Hidden on phones, where the tile starts a
+ * above the tile (absolutely placed, so nothing shifts) and goes away once the
+ * panel has been opened, for the rest of that visit. Hidden on phones, where the tile starts a
  * line and there's no free space above it.
  */
 export function AskHint({ hidden }: { hidden: boolean }) {
@@ -16,7 +16,7 @@ export function AskHint({ hidden }: { hidden: boolean }) {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(SEEN_KEY) !== "1") setShow(true);
+      if (sessionStorage.getItem(SEEN_KEY) !== "1") setShow(true);
     } catch {
       setShow(true);
     }
@@ -26,9 +26,9 @@ export function AskHint({ hidden }: { hidden: boolean }) {
     if (!hidden || !show) return;
     setShow(false);
     try {
-      localStorage.setItem(SEEN_KEY, "1");
+      sessionStorage.setItem(SEEN_KEY, "1");
     } catch {
-      // Private mode: it just shows again next visit.
+      // Storage blocked: it just shows again after a reload.
     }
   }, [hidden, show]);
 
@@ -47,7 +47,7 @@ export function AskHint({ hidden }: { hidden: boolean }) {
         <path d="M32 6 C 20 2, 8 6, 5 21" />
         <path d="M1.5 16.5 L 5 21.5 L 9.5 17.5" />
       </svg>
-      <span className="mb-3 -rotate-6 font-hand text-xl leading-none text-foreground">click me</span>
+      <span className="mb-3 -rotate-6 font-hand text-2xl leading-none text-foreground">click me</span>
     </span>
   );
 }

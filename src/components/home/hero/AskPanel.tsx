@@ -432,7 +432,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
         live: true,
       });
 
-      narrate(kind === "ask" ? "Reading Femi's CV" : "Reading the job description");
+      narrate(kind === "ask" ? "Reading Femi's CV" : "Reading the brief");
       const cited = new Set<string>();
       let first = true;
       const text = await postStream(
@@ -905,7 +905,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
                 className="mt-4 space-y-2"
               >
                 <label htmlFor={`${id}-jd`} className="block text-xs text-neutral-400">
-                  Paste the job description. It&apos;s sent to Claude to compare with my CV, and it isn&apos;t stored.
+                  Paste a job description or project brief. It&apos;s sent to Claude to compare with my CV, and it isn&apos;t stored.
                 </label>
                 <textarea
                   ref={jdRef}
@@ -913,7 +913,7 @@ export default function AskPanel({ id, onClose, anchorRef }: AskPanelProps) {
                   value={jd}
                   onChange={(e) => setJd(e.target.value)}
                   rows={5}
-                  placeholder="We're hiring a fullstack engineer with React, Node.js and..."
+                  placeholder="We need someone to build an AI support agent on our Next.js app..."
                   className={cn(field, "resize-none")}
                 />
                 <div className="flex flex-wrap gap-2">

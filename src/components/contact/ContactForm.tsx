@@ -84,8 +84,8 @@ export function ContactForm() {
           )}
         >
           <option value="">Select a topic</option>
-          <option value="job">Full-time role</option>
-          <option value="freelance">Contract or freelance</option>
+          <option value="freelance">Contract project</option>
+          <option value="job">A role on your team</option>
           <option value="collaboration">Collaboration</option>
           <option value="other">Other</option>
         </select>

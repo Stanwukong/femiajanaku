@@ -247,6 +247,11 @@ html.theme-vt::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+/* Project images and titles carry their own transition names for page morphs.
+   During a theme switch they'd crossfade on their own above the circle. */
+html.theme-vt * {
+  view-transition-name: none !important;
+}
 
 /* Blinking caret for the hero command tile */
 @keyframes caret-blink {

@@ -70,7 +70,7 @@ const ANSWERS: Record<Exclude<PresetId, "fit">, Answer> = {
   available: {
     steps: ["check_status"],
     text: [
-      "Yes. He's looking for a full-time fullstack or AI engineering role, remote or in Lagos.",
+      "Yes. He's available for contract work: AI systems, product builds and frontend performance, remote from Lagos.",
       `Email is quickest: ${SITE.email}. You can also book a call.`,
     ],
     links: [
