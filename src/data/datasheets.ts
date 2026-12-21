@@ -48,10 +48,6 @@ export const DATASHEETS: Record<string, Datasheet> = {
       { value: "83%", label: "basketball, same bar" },
     ],
   },
-  // TODO(femi): Cerebro and MatchAI have no public numbers. Add any the client is happy to share.
-  cerebro: { ratings: [] },
-  matchai: { ratings: [] },
-  fuum: { live: "ping", ratings: [{ value: "3", label: "apps: web, desktop, API" }] },
   // TODO(femi): test.app.vendbite.com no longer resolves. Swap in a working URL (or drop `url`), then turn the ping back on.
   vendbite: { ratings: [] },
   swiftship: { live: "ping", ratings: [{ value: "150+", label: "countries tracked" }] },

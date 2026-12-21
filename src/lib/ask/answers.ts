@@ -54,8 +54,6 @@ const ANSWERS: Record<Exclude<PresetId, "fit">, Answer> = {
       "Apperio explains errors in plain language with the Claude API, and Cay, his Dynamic Island for Windows, shows Claude Code runs live. He also builds RAG pipelines, tool-using agents and MCP servers.",
     ],
     links: [
-      { label: "MatchAI", href: "/projects/matchai" },
-      { label: "Cerebro", href: "/projects/cerebro" },
       { label: "Cay", href: "/projects/cay" },
     ],
   },
