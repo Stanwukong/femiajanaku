@@ -54,8 +54,6 @@ const ANSWERS: Record<Exclude<PresetId, "fit">, Answer> = {
       "Apperio explains errors in plain language with the Claude API, and Cay, his Dynamic Island for Windows, shows Claude Code runs live. He also builds RAG pipelines, tool-using agents and MCP servers.",
     ],
     links: [
-      { label: "MatchAI", href: "/projects/matchai" },
-      { label: "Cerebro", href: "/projects/cerebro" },
       { label: "Cay", href: "/projects/cay" },
     ],
   },
@@ -70,7 +68,7 @@ const ANSWERS: Record<Exclude<PresetId, "fit">, Answer> = {
   available: {
     steps: ["check_status"],
     text: [
-      "Yes. He's looking for a full-time fullstack or AI engineering role, remote or in Lagos.",
+      "Yes. He's available for contract work: AI systems, product builds and frontend performance, remote from Lagos.",
       `Email is quickest: ${SITE.email}. You can also book a call.`,
     ],
     links: [

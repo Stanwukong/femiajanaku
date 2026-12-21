@@ -60,7 +60,7 @@ function when(iso: string) {
 }
 
 /**
- * One upcoming match and FootballSeer's pick, under the hero. Open it (hover,
+ * One upcoming match and FootballSeer's pick, live proof on the FootballSeer card. Open it (hover,
  * focus or tap) to see win, draw and loss chances and make your own call. The
  * call stays in this browser, and on a later visit the chip says how it went.
  */

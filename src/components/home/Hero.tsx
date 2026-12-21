@@ -8,7 +8,6 @@ import { NudgeText } from "@/components/home/hero/NudgeText";
 import { AskHint } from "@/components/home/hero/AskHint";
 import { LagosLine } from "@/components/home/hero/LagosLine";
 import { WorkedWith } from "@/components/home/hero/WorkedWith";
-import { MatchChip } from "@/components/home/hero/MatchChip";
 
 // Loaded only when someone opens the command bar.
 const AskPanel = dynamic(() => import("@/components/home/hero/AskPanel"), {
@@ -17,8 +16,8 @@ const AskPanel = dynamic(() => import("@/components/home/hero/AskPanel"), {
 
 // TODO(femi): confirm the headline wording.
 const LEAD = "Fullstack & AI engineer,";
-const REST = "building systems that do the hard work and interfaces that stay out of the way";
-const FULL = "Fullstack and AI engineer, building systems that do the hard work and interfaces that stay out of the way.";
+const REST = "shipping AI products and the web apps around them, from first commit to production";
+const FULL = "Fullstack and AI engineer, shipping AI products and the web apps around them, from first commit to production.";
 
 const PANEL_ID = "ask-panel";
 
@@ -44,7 +43,7 @@ export function Hero() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
               </span>
-              Open to full-time roles
+              Available for contract work
             </span>
           </div>
 
@@ -82,15 +81,13 @@ export function Hero() {
 
           {/* Intro. TODO(femi): review. */}
           <p className="mt-7 max-w-[34rem] text-[15px] leading-relaxed text-muted-foreground md:text-base motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:delay-150 motion-safe:fill-mode-both">
-            I build fast web apps and the AI systems behind them, from Lagos.
-            Right now I&apos;m an engineer at Bles, I run Apperio, and I&apos;m
-            studying at Miva. In my spare time I build football prediction models
-            and read more than I probably should.
+            I take on contract work from Lagos, for teams anywhere: agents and
+            RAG pipelines, product builds from zero, and frontends that need to
+            feel fast. Right now I&apos;m an engineer at Bles and I run Apperio,
+            so I know what shipping on a deadline looks like.
           </p>
 
           <LagosLine className="mt-3 text-sm text-muted-foreground" />
-
-          <MatchChip className="mt-5" />
 
           <WorkedWith className="mt-10 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500 motion-safe:delay-300 motion-safe:fill-mode-both" />
         </div>

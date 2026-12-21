@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MatchChip } from "@/components/home/hero/MatchChip";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { Link } from "next-view-transitions";
@@ -123,6 +124,12 @@ export default async function ProjectPage({ params }: Props) {
             <p className="text-muted-foreground leading-relaxed">
               {project.longDescription || project.description}
             </p>
+            {slug === "footballseer" && (
+              <div className="mt-6">
+                <p className="mb-1.5 text-xs uppercase tracking-widest text-muted-foreground">Live right now</p>
+                <MatchChip />
+              </div>
+            )}
           </div>
 
           <div className="space-y-6">

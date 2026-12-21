@@ -25,8 +25,8 @@ export async function sendContactEmail(
   }
 
   const subjectMap: Record<string, string> = {
-    job: "Full-time Role",
-    freelance: "Contract / Freelance",
+    freelance: "Contract project",
+    job: "Role",
     collaboration: "Collaboration",
     other: "Other",
   };

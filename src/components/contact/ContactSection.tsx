@@ -23,13 +23,13 @@ export function ContactSection() {
             Contact
           </p>
           <h2 className="text-h1 mb-4">
-            Hiring?
+            Got a project?
             <br />
             <span className="text-accent">Let&apos;s talk.</span>
           </h2>
           <p className="text-muted-foreground max-w-md mx-auto">
-            I&apos;m looking for a full-time fullstack or AI engineering role, remote
-            or in Lagos. Send a note about the role, book a call, or grab my CV below.
+            I&apos;m available for contract work, remote from Lagos. Tell me what
+            you&apos;re building and when you need it, book a call, or grab my CV below.
           </p>
           <div className="mt-8">
             <ContactActions />

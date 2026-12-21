@@ -50,13 +50,11 @@ export function Capabilities() {
     >
       <Container size="lg">
         <p className="text-xs uppercase tracking-widest text-muted-foreground mb-4">
-          What I build
+          What you can hire me for
         </p>
         <h2 className="text-h2 mb-12">
-          Systems that do the hard work.
-          <br />
-          Interfaces that{" "}
-          <span className="text-accent">stay out of the way.</span>
+          Three kinds of contract,{" "}
+          <span className="text-accent">one engineer.</span>
         </h2>
 
         <ul

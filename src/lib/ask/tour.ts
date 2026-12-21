@@ -42,6 +42,13 @@ export function runTour(
     }
     const card = cards[i];
     card.setAttribute("data-tour", "");
+    // Cards sit in a horizontal carousel: bring this one into the strip's view too.
+    const strip = card.closest<HTMLElement>("[data-carousel]");
+    const slide = strip ? (card.parentElement as HTMLElement) : null;
+    if (strip && slide) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      strip.scrollTo({ left: slide.offsetLeft - strip.offsetLeft - 8, behavior: reduced ? "auto" : "smooth" });
+    }
     scrollTo(card);
     const name = card.getAttribute("data-project-name") ?? "Project";
     islandStatus({ id: "tour", text: `${i + 1} of ${cards.length}: ${name}`, icon: "eye", announce: true });

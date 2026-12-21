@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useSpotify } from "@/hooks/useSpotify";
@@ -87,46 +88,77 @@ function SpotifyLogo({ className }: { className?: string }) {
 export function SpotifyPlayer() {
   const sectionRef = useScrollReveal<HTMLElement>();
   const { now, stats } = useSpotify();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const live = Boolean(now?.isPlaying);
   const trackId = now?.id ?? FALLBACK_TRACK_ID;
   const hasStats = Boolean(stats && (stats.topTracks.length || stats.recent.length || stats.topArtists.length));
+  // The one-line summary: what's on now, or else the last thing played.
+  const current = (live && now?.track) || stats?.recent[0] || null;
 
   return (
-    <section ref={sectionRef} className="bg-muted/30 py-[var(--section-gap)]">
+    <section ref={sectionRef} className="bg-muted/30 py-12 md:py-16">
       <Container size="lg">
-        <p className="mb-4 text-xs uppercase tracking-widest text-muted-foreground" data-reveal>
-          {live ? (
-            <span className="inline-flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+        <div data-reveal className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-3">
+            {current ? (
+              <Art src={current.art} className="h-12 w-12 shrink-0 rounded-md shadow-sm" />
+            ) : (
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-md bg-muted">
+                <SpotifyLogo className="h-5 w-5 text-[#1DB954]" />
               </span>
-              Live on
-              <span className="inline-flex items-center gap-1 normal-case tracking-normal text-foreground">
-                <SpotifyLogo className="h-3.5 w-3.5 text-[#1DB954]" />
-                Spotify
-              </span>
-            </span>
-          ) : (
-            "Vibes"
-          )}
-        </p>
-        <h2 className="text-h3 mb-8" data-reveal>
-          {live ? "What I'm " : "What I've been "}
-          <span className="text-accent">listening to.</span>
-        </h2>
-
-        <div className={cn("grid gap-8", hasStats && "lg:grid-cols-[1.1fr_1fr]")}>
-          <div data-reveal className={cn(!hasStats && "mx-auto w-full max-w-screen-sm")}>
-            {live && now?.track && (
-              <div className="mb-3 rounded-xl border border-border bg-card p-3">
-                <p className="text-xs text-muted-foreground">Playing right now</p>
-                <p className="truncate text-sm font-medium">
-                  {now.track.title} <span className="text-muted-foreground">by {now.track.artist}</span>
-                </p>
-                <Progress now={now} />
-              </div>
             )}
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+                {live && (
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+                  </span>
+                )}
+                {live ? "Listening now on" : "Last played on"}
+                <span className="inline-flex items-center gap-1 normal-case tracking-normal text-foreground">
+                  <SpotifyLogo className="h-3.5 w-3.5 text-[#1DB954]" />
+                  Spotify
+                </span>
+              </p>
+              <h2 className="truncate font-display text-base font-medium md:text-lg">
+                {current ? (
+                  <>
+                    {current.title} <span className="text-muted-foreground">by {current.artist}</span>
+                  </>
+                ) : (
+                  "What I've been listening to"
+                )}
+              </h2>
+              {live && now && (
+                <div className="max-w-xs">
+                  <Progress now={now} />
+                </div>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls={panelId}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-border bg-background/80 px-4 py-2 text-sm transition-colors duration-150 hover:border-foreground/25 focus-ring sm:self-auto"
+          >
+            {open ? "Hide my music" : "See my music"}
+            <ChevronDown
+              className={cn("h-4 w-4 transition-transform duration-300 motion-reduce:transition-none", open && "rotate-180")}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        {/* Nothing below loads (player, artwork) until it's opened. */}
+        <div id={panelId} hidden={!open}>
+          {open && (
+        <div className="mt-10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-300">
+        <div className={cn("grid gap-8", hasStats && "lg:grid-cols-[1.1fr_1fr]")}>
+          <div className={cn(!hasStats && "mx-auto w-full max-w-screen-sm")}>
             <iframe
               key={trackId}
               data-testid="embed-iframe"
@@ -143,7 +175,7 @@ export function SpotifyPlayer() {
           </div>
 
           {hasStats && stats && (
-            <div className="grid content-start gap-8" data-reveal>
+            <div className="grid content-start gap-8">
               {stats.topTracks.length > 0 && (
                 <div>
                   <h3 className="mb-2 font-display text-sm font-semibold">On repeat this month</h3>
@@ -185,7 +217,7 @@ export function SpotifyPlayer() {
         </div>
 
         {stats && stats.recent.length > 0 && (
-          <div className="mt-10" data-reveal>
+          <div className="mt-10">
             <h3 className="mb-2 font-display text-sm font-semibold">Recently played</h3>
             <ul className="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
               {stats.recent.slice(0, 6).map((t) => (
@@ -194,6 +226,9 @@ export function SpotifyPlayer() {
             </ul>
           </div>
         )}
+        </div>
+          )}
+        </div>
       </Container>
     </section>
   );

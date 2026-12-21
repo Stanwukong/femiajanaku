@@ -14,7 +14,7 @@ import { personJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
   description:
-    "Femi Ajanaku, a fullstack and AI engineer based in Lagos, Nigeria. About, projects and contact, all on one page.",
+    "Femi Ajanaku, a fullstack and AI engineer in Lagos, Nigeria, available for contract work. Experience, projects and contact, all on one page.",
   alternates: {
     canonical: "/",
   },
@@ -32,6 +32,15 @@ export default function HomePage() {
         <Hero />
       </div>
 
+      {/* Evidence first: roles and shipped work, then how I work, then me. */}
+      <div id="experience" className="scroll-mt-16">
+        <Timeline />
+      </div>
+
+      <div id="projects" className="scroll-mt-16">
+        <ProjectGrid />
+      </div>
+
       <div id="work" className="scroll-mt-16">
         <Capabilities />
       </div>
@@ -40,14 +49,6 @@ export default function HomePage() {
         <Bio />
         <Skills />
         <SpotifyPlayer />
-      </div>
-
-      <div id="experience" className="scroll-mt-16">
-        <Timeline />
-      </div>
-
-      <div id="projects" className="scroll-mt-16">
-        <ProjectGrid />
       </div>
 
       <div id="contact" className="scroll-mt-16">
