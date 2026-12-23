@@ -7,7 +7,15 @@ import { cn } from "@/lib/utils";
 interface NudgeTextProps {
   text: string;
   className?: string;
+  /**
+   * Seconds at which the first word starts its page-load entrance (see
+   * .blur-rise); later words follow a beat apart. Leave out for no entrance.
+   */
+  riseAt?: number;
 }
+
+/** Seconds between one word's entrance and the next. */
+export const RISE_STEP = 0.06;
 
 /**
  * Text that steps out of the cursor's way. Each letter measures its distance
@@ -20,7 +28,7 @@ interface NudgeTextProps {
  * the headline paints at once; the effect attaches after hydration and is
  * skipped entirely under reduced motion.
  */
-export function NudgeText({ text, className }: NudgeTextProps) {
+export function NudgeText({ text, className, riseAt }: NudgeTextProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -131,7 +139,11 @@ export function NudgeText({ text, className }: NudgeTextProps) {
       {words.map((word, w) => (
         <span key={w}>
           {/* Each word stays on one line; the spaces between words wrap as normal. */}
-          <span className="inline-block whitespace-nowrap">
+          {/* The entrance moves the word, the nudge moves its letters, so they never fight. */}
+          <span
+            className={cn("inline-block whitespace-nowrap", riseAt !== undefined && "blur-rise")}
+            style={riseAt !== undefined ? ({ "--d": `${(riseAt + w * RISE_STEP).toFixed(2)}s` } as React.CSSProperties) : undefined}
+          >
             {Array.from(word).map((char, c) => (
               <span key={c} data-l className="inline-block">
                 {char}
