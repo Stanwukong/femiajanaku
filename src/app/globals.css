@@ -312,3 +312,80 @@ html.theme-vt * {
     --viz-baseline: hsl(0 0% 60%);
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Route loading (src/app/loading.tsx): a thread that draws through   */
+/*  a loop and slides off, under lines that write themselves in.      */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+  }
+  .loader-thread {
+    width: 12rem;
+    overflow: visible;
+  }
+  .loader-thread path {
+    stroke: hsl(var(--foreground));
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-dasharray: 100 102;
+    stroke-dashoffset: 101;
+    animation: loader-thread var(--slot) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+  .loader-thread circle {
+    fill: hsl(var(--accent));
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+    animation: loader-stop var(--slot) ease-out infinite;
+  }
+  .loader-lines {
+    display: grid;
+    font-family: var(--font-display, inherit);
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+    color: hsl(var(--muted-foreground));
+  }
+  .loader-line {
+    grid-area: 1 / 1;
+    white-space: pre;
+    text-align: center;
+  }
+  .loader-ch {
+    display: inline-block;
+    opacity: 0;
+    animation: loader-ch var(--cycle) cubic-bezier(0.22, 1, 0.36, 1) infinite both;
+  }
+  /* The first letter of each line in the accent, like a pen touching down. */
+  .loader-line .loader-ch:first-child {
+    color: hsl(var(--accent-text));
+  }
+}
+
+@keyframes loader-thread {
+  0% { stroke-dashoffset: 101; }
+  55%, 70% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -101; }
+}
+@keyframes loader-stop {
+  0%, 48% { opacity: 0; transform: scale(0); }
+  56%, 74% { opacity: 1; transform: scale(1); }
+  92%, 100% { opacity: 0; transform: scale(0.4); }
+}
+@keyframes loader-ch {
+  0% { opacity: 0; transform: translateY(0.45em); }
+  4% { opacity: 1; transform: translateY(0); }
+  21% { opacity: 1; transform: translateY(0); }
+  24%, 100% { opacity: 0; transform: translateY(-0.3em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-thread path { animation: none; stroke-dashoffset: 0; }
+  .loader-thread circle { animation: none; opacity: 1; }
+  .loader-ch { animation: none; }
+  .loader-line:first-child .loader-ch { opacity: 1; }
+}

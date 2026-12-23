@@ -5,7 +5,6 @@ import { HashScroll } from "@/components/layout/HashScroll";
 import { ScrollRail } from "@/components/layout/ScrollRail";
 import { LeftRail } from "@/components/layout/LeftRail";
 import { TopControls } from "@/components/layout/TopControls";
-import { IslandLoader } from "@/components/island/IslandLoader";
 import { Spotlight } from "@/components/ui/Spotlight";
 import { CursorTooltip } from "@/components/ui/CursorTooltip";
 
@@ -20,7 +19,8 @@ export default function MainLayout({
       <Navbar />
       <LeftRail />
       <TopControls />
-      <IslandLoader />
+      {/* The island (games, agent narration, music) is off for now. To bring it back:
+          import { IslandLoader } from "@/components/island/IslandLoader" and render <IslandLoader /> here. */}
       <ScrollRail />
       <Spotlight />
       <CursorTooltip />

@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { switchTheme } from "@/lib/theme-switch";
 import { isSoundEnabled } from "@/lib/sound";
 import { toggleSound } from "@/components/ui/SoundToggle";
-import { toggleIsland } from "@/lib/island-bus";
 
 interface Shortcut {
   keys: string[];
@@ -89,10 +88,6 @@ export function KeyboardShortcuts() {
       } else if (key === "t") {
         e.preventDefault();
         switchTheme(resolvedTheme, setTheme);
-      } else if (key === "g") {
-        e.preventDefault();
-        setOpen(false);
-        toggleIsland();
       } else if (key === "s") {
         e.preventDefault();
         toggleSound(isSoundEnabled());
@@ -126,7 +121,6 @@ export function KeyboardShortcuts() {
     { keys: ["F"], label: "Toggle fullscreen" },
     { keys: ["T"], label: "Toggle theme" },
     { keys: ["S"], label: "Toggle sound" },
-    { keys: ["G"], label: "Open or close the games island" },
     { keys: ["?"], label: "Toggle this help" },
     { keys: ["Esc"], label: "Close this help" },
   ];

@@ -68,7 +68,7 @@ const CHAPTERS: { title: string; body: React.ReactNode }[] = [
     body: (
       <>
         What pulled it straight was shipping for real people. Over four years
-        that&apos;s meant teams in Lagos, Manchester and Amsterdam, from fintech
+        that&apos;s meant teams in Lagos, Israel, Manchester and Amsterdam, from fintech
         to events to client dashboards, and lately a lot of LLMs and agents.
       </>
     ),
