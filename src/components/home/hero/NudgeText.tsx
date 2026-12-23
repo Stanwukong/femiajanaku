@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
 interface NudgeTextProps {
   text: string;
   className?: string;
+  /**
+   * Give each word the page-load entrance (.blur-rise, as a [data-rise-w]
+   * word); the hero's sequencer sets the delays line by line.
+   */
+  rise?: boolean;
 }
 
 /**
@@ -20,7 +25,7 @@ interface NudgeTextProps {
  * the headline paints at once; the effect attaches after hydration and is
  * skipped entirely under reduced motion.
  */
-export function NudgeText({ text, className }: NudgeTextProps) {
+export function NudgeText({ text, className, rise = false }: NudgeTextProps) {
   const rootRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -131,7 +136,12 @@ export function NudgeText({ text, className }: NudgeTextProps) {
       {words.map((word, w) => (
         <span key={w}>
           {/* Each word stays on one line; the spaces between words wrap as normal. */}
-          <span className="inline-block whitespace-nowrap">
+          {/* The entrance moves the word, the nudge moves its letters, so they never fight. */}
+          <span
+            className={cn("inline-block whitespace-nowrap", rise && "blur-rise")}
+            data-rise-w={rise ? "" : undefined}
+            suppressHydrationWarning
+          >
             {Array.from(word).map((char, c) => (
               <span key={c} data-l className="inline-block">
                 {char}
