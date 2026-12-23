@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1000, height=1000" />
+    <title>The thread</title>
+    <!--
+      "The thread": the film behind the About section's story. One line starts
+      out sure of itself, tangles into a knot while the dot grid falls apart,
+      then pulls straight through Lagos, Manchester and Amsterdam and ends as
+      the FEMI mark. Four acts of four seconds, one per chapter of the text.
+
+      HyperFrames composition: the site's <hyperframes-player> seeks it from
+      scroll. Theme comes from ?theme=dark or the parent setting data-theme.
+      GSAP is self-hosted here; the player injects the runtime from vendor/ via
+      its runtime-src attribute, so nothing loads from another origin.
+    -->
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      /* color-scheme must match the page's, or the browser paints the frame opaque. */
+      :root {
+        color-scheme: light;
+        --ink: hsl(0 0% 8%);
+        --quiet: hsl(0 0% 40%);
+        --dot: hsl(0 0% 8% / 0.2);
+        --accent: hsl(38 92% 50%);
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --ink: hsl(0 0% 93%);
+        --quiet: hsl(0 0% 60%);
+        --dot: hsl(0 0% 93% / 0.18);
+        --accent: hsl(38 92% 55%);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1000px;
+        height: 1000px;
+        overflow: hidden;
+        background: transparent;
+      }
+      #root {
+        position: relative;
+        width: 1000px;
+        height: 1000px;
+      }
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .dot {
+        fill: var(--dot);
+      }
+      .line {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .fragment {
+        stroke: var(--quiet);
+        stroke-width: 3;
+      }
+      .pin {
+        fill: var(--accent);
+      }
+      .pin-ring {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      .label {
+        fill: var(--quiet);
+        font: 500 26px/1 "JetBrains Mono", Consolas, ui-monospace, monospace;
+        letter-spacing: 0.12em;
+      }
+      .mark {
+        fill: none;
+        stroke: var(--ink);
+        stroke-width: 3.4;
+        stroke-linecap: butt;
+        stroke-linejoin: miter;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="thread"
+      data-start="0"
+      data-duration="16"
+      data-width="1000"
+      data-height="1000"
+    >
+      <div id="stage" class="clip" data-start="0" data-duration="16" data-track-index="0">
+        <svg id="film" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <g id="grid"></g>
+
+          <!-- Act 1: a sure start out of Lagos. -->
+          <path id="start" class="line" d="M 300 780 C 300 690, 340 640, 410 610 C 470 584, 500 560, 500 520" />
+
+          <!-- Act 2: the knot, and the pieces that fall off it. -->
+          <g id="knot-wrap">
+            <path id="knot" class="line" d="" />
+            <g id="fragments"></g>
+          </g>
+
+          <!-- Act 3: pulled straight, through three cities. -->
+          <path
+            id="route"
+            class="line"
+            d="M 300 780 C 250 640, 230 470, 300 330 C 330 270, 360 250, 400 250 C 470 250, 520 300, 600 290 C 650 284, 690 262, 720 240"
+          />
+          <g id="lagos">
+            <circle class="pin-ring" cx="300" cy="780" r="16" />
+            <circle class="pin" cx="300" cy="780" r="7" />
+            <text class="label" x="330" y="822">LAGOS</text>
+          </g>
+          <g id="manchester">
+            <circle class="pin-ring" cx="400" cy="250" r="16" />
+            <circle class="pin" cx="400" cy="250" r="7" />
+            <text class="label" x="280" y="204">MANCHESTER</text>
+          </g>
+          <g id="amsterdam">
+            <circle class="pin-ring" cx="720" cy="240" r="16" />
+            <circle class="pin" cx="720" cy="240" r="7" />
+            <text class="label" x="640" y="194">AMSTERDAM</text>
+          </g>
+
+          <!-- Act 4: the line ends as the mark. Same strokes as the site's logo, at 3x. -->
+          <g id="mark" transform="translate(140 410) scale(3)">
+            <path class="mark" d="M 5 55 L 5 5 L 45 5 M 5 28 L 35 28" />
+            <path class="mark" d="M 60 55 L 60 5 L 100 5 M 60 30 L 90 30 M 60 55 L 100 55" />
+            <path class="mark" d="M 115 55 L 115 5 L 140 30 L 165 5 L 165 55" />
+            <path class="mark" d="M 185 5 L 225 5 M 205 5 L 205 55 M 185 55 L 225 55" />
+          </g>
+          <circle id="stop" class="pin" cx="852" cy="575" r="9" />
+        </svg>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // Theme: ?theme=dark on first load; the page can also set data-theme later.
+        var theme = new URLSearchParams(location.search).get("theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+
+        var NS = "http://www.w3.org/2000/svg";
+        var CX = 500;
+        var CY = 500;
+
+        // Seeded randomness, so every seek of every load draws the same knot.
+        var seed = 20190601;
+        function rand() {
+          seed |= 0;
+          seed = (seed + 0x6d2b79f5) | 0;
+          var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+        function between(a, b) {
+          return a + (b - a) * rand();
+        }
+
+        // The dot grid. Each dot gets a fixed place to drift to when things fall apart.
+        var grid = document.getElementById("grid");
+        var dots = [];
+        var STEP = 62.5;
+        for (var row = 0; row < 15; row++) {
+          for (var col = 0; col < 15; col++) {
+            var x = STEP / 2 + col * STEP;
+            var y = STEP / 2 + row * STEP;
+            var c = document.createElementNS(NS, "circle");
+            c.setAttribute("class", "dot");
+            c.setAttribute("cx", x);
+            c.setAttribute("cy", y);
+            c.setAttribute("r", 2.6);
+            grid.appendChild(c);
+            var dist = Math.hypot(x - CX, y - CY);
+            var angle = Math.atan2(y - CY, x - CX) + between(-0.9, 0.9);
+            var push = between(20, 90);
+            dots.push({
+              el: c,
+              dist: dist,
+              dx: Math.cos(angle) * push,
+              dy: Math.sin(angle) * push + between(10, 60),
+              fade: between(0.15, 0.6),
+            });
+          }
+        }
+        dots.sort(function (a, b) {
+          return a.dist - b.dist;
+        });
+
+        // The knot: a scribble around the centre, smoothed through Catmull-Rom.
+        var pts = [[CX, 520]];
+        var a = Math.PI / 2;
+        for (var i = 0; i < 30; i++) {
+          a += between(1.1, 2.7) * (rand() < 0.18 ? -1 : 1);
+          var r = between(50, 200) * (1 - i / 90);
+          pts.push([CX + Math.cos(a) * r, CY + Math.sin(a) * r * 0.85]);
+        }
+        pts.push([CX - 30, CY + 10]);
+        var d = "M " + pts[0][0].toFixed(1) + " " + pts[0][1].toFixed(1);
+        for (var k = 0; k < pts.length - 1; k++) {
+          var p0 = pts[k - 1] || pts[k];
+          var p1 = pts[k];
+          var p2 = pts[k + 1];
+          var p3 = pts[k + 2] || p2;
+          d +=
+            " C " +
+            (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ", " +
+            (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ", " +
+            p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+        }
+        var knot = document.getElementById("knot");
+        knot.setAttribute("d", d);
+
+        // Pieces that break off the knot and fall away.
+        var fragments = document.getElementById("fragments");
+        var frags = [];
+        for (var f = 0; f < 9; f++) {
+          var fa = (f / 9) * Math.PI * 2 + between(-0.3, 0.3);
+          var fr = between(150, 210);
+          var fx = CX + Math.cos(fa) * fr;
+          var fy = CY + Math.sin(fa) * fr * 0.85;
+          var len = between(18, 40);
+          var bend = between(-14, 14);
+          var path = document.createElementNS(NS, "path");
+          path.setAttribute("class", "line fragment");
+          path.setAttribute(
+            "d",
+            "M " + fx.toFixed(1) + " " + fy.toFixed(1) +
+              " q " + (len / 2).toFixed(1) + " " + bend.toFixed(1) + " " + len.toFixed(1) + " 0"
+          );
+          path.style.transformBox = "fill-box";
+          path.style.transformOrigin = "center";
+          fragments.appendChild(path);
+          frags.push({
+            el: path,
+            x: Math.cos(fa) * between(60, 140),
+            y: Math.sin(fa) * between(40, 100) + between(80, 160),
+            rot: between(-120, 120),
+          });
+        }
+
+        // Hide every stroke behind a dash as long as itself, ready to draw.
+        function prime(el) {
+          // Gap a little longer than the dash and offset just past it, so a
+          // round cap doesn't leave a dot where the line hasn't been drawn yet.
+          var L = el.getTotalLength() + 1;
+          el.style.strokeDasharray = L + " " + (L + 2);
+          el.style.strokeDashoffset = L;
+          return L;
+        }
+        var startLen = prime(document.getElementById("start"));
+        var knotLen = prime(knot);
+        var routeLen = prime(document.getElementById("route"));
+        var markPaths = Array.prototype.slice.call(document.querySelectorAll("#mark path"));
+        markPaths.forEach(prime);
+
+        var pinGroups = ["#lagos", "#manchester", "#amsterdam"];
+        pinGroups.forEach(function (sel) {
+          var g = document.querySelector(sel);
+          g.style.transformBox = "fill-box";
+          g.style.transformOrigin = "center";
+        });
+        var wrap = document.getElementById("knot-wrap");
+        wrap.style.transformBox = "fill-box";
+        wrap.style.transformOrigin = "center";
+        var stop = document.getElementById("stop");
+        stop.style.transformBox = "fill-box";
+        stop.style.transformOrigin = "center";
+
+        var tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut" } });
+
+        // Starting state. The to() tweens below record these as their start values,
+        // so seeking back to 0 returns here.
+        gsap.set("#grid", { opacity: 0 });
+        gsap.set(pinGroups, { opacity: 0, scale: 0.4 });
+        gsap.set(frags.map(function (o) { return o.el; }), { opacity: 0 });
+        gsap.set(stop, { opacity: 0, scale: 0 });
+
+        // ── Act 1 (0 to 4): a dot in Lagos, then a sure line out of it.
+        tl.to("#grid", { opacity: 1, duration: 1, ease: "power1.out" }, 0)
+          .to("#lagos", { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2.2)" }, 0.4)
+          .to("#start", { strokeDashoffset: 0, duration: 2.6, ease: "power1.inOut" }, 1);
+
+        // ── Act 2 (4 to 8): the line loses its way. The knot, the grid falling apart.
+        tl.to(knot, { strokeDashoffset: 0, duration: 3, ease: "power1.in" }, 4)
+          .to(["#start", knot], { opacity: 0.5, duration: 2.6, ease: "power1.in" }, 4.6)
+          .to("#lagos", { opacity: 0.35, duration: 1.4 }, 4.6)
+          .to(wrap, { rotation: -10, scale: 0.94, duration: 3.6, ease: "sine.inOut" }, 4.2);
+        dots.forEach(function (o, i) {
+          tl.to(o.el, { x: o.dx, y: o.dy, opacity: o.fade, duration: 2.6, ease: "power2.in" }, 4.4 + (i / dots.length) * 1.2);
+        });
+        frags.forEach(function (o, i) {
+          tl.to(o.el, { opacity: 1, duration: 0.2, ease: "none" }, 6 + i * 0.12);
+          tl.to(o.el, { x: o.x, y: o.y, rotation: o.rot, opacity: 0, duration: 1.6, ease: "power2.in" }, 6.2 + i * 0.12);
+        });
+
+        // ── Act 3 (8 to 12): it finds the thread again. The knot unwinds,
+        //    the grid comes back, and a clean line runs through three cities.
+        tl.to(knot, { strokeDashoffset: -knotLen, duration: 1.8, ease: "power2.inOut" }, 8)
+          .to(wrap, { rotation: 0, scale: 1, duration: 1.8, ease: "power2.inOut" }, 8)
+          .to("#start", { strokeDashoffset: -startLen, duration: 1.2, ease: "power2.in" }, 8.2)
+          .to("#lagos", { opacity: 1, duration: 0.6 }, 8.6)
+          .to("#route", { strokeDashoffset: 0, duration: 2.6, ease: "power1.inOut" }, 8.8)
+          .to("#manchester", { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 9.9)
+          .to("#amsterdam", { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 11.1);
+        dots.forEach(function (o, i) {
+          tl.to(o.el, { x: 0, y: 0, opacity: 1, duration: 1.8, ease: "power3.out" }, 8.3 + (1 - i / dots.length) * 1);
+        });
+
+        // ── Act 4 (12 to 16): the line ends as the mark, and a full stop.
+        tl.to("#route", { strokeDashoffset: -routeLen, duration: 1.4, ease: "power2.in" }, 12)
+          .to(pinGroups, { opacity: 0, scale: 0.6, duration: 0.6, stagger: 0.15, ease: "power2.in" }, 12.4)
+          .to(markPaths, { strokeDashoffset: 0, duration: 0.9, stagger: 0.35, ease: "power2.inOut" }, 12.8)
+          .to(stop, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(3)" }, 14.9)
+          .to({}, { duration: 0.6 }, 15.4);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["thread"] = tl;
+      })();
+    </script>
+  </body>
+</html>
