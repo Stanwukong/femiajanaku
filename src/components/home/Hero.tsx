@@ -91,13 +91,6 @@ export function Hero() {
           {/* Intro line and availability */}
           <div data-rise="" suppressHydrationWarning className="blur-rise mb-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span>I&apos;m Femi Ajanaku</span>
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-background/80 px-2.5 py-0.5 text-xs text-foreground">
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
-              Available for contract work
-            </span>
           </div>
 
           {/* Headline. Screen readers get the plain sentence; the visual copy is decorative. */}
