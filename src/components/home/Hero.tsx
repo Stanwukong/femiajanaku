@@ -16,8 +16,8 @@ const AskPanel = dynamic(() => import("@/components/home/hero/AskPanel"), {
 
 // TODO(femi): confirm the headline wording.
 const LEAD = "Fullstack & AI engineer,";
-const REST = "shipping AI products and the web apps around them, from first commit to production";
-const FULL = "Fullstack and AI engineer, shipping AI products and the web apps around them, from first commit to production.";
+const REST = "shipping AI products and the web apps around them";
+const FULL = "Fullstack and AI engineer, shipping AI products and the web apps around them.";
 
 const PANEL_ID = "ask-panel";
 
