@@ -8,6 +8,7 @@ import { NoiseOverlay } from "@/components/ui/NoiseOverlay";
 import { FullscreenHint } from "@/components/layout/FullscreenHint";
 import { KeyboardShortcuts } from "@/components/layout/KeyboardShortcuts";
 import { ApperioProvider } from "@/components/layout/ApperioProvider";
+import { IntroScreen } from "@/components/layout/IntroScreen";
 import { SITE } from "@/data/site";
 import "./globals.css";
 
@@ -67,6 +68,7 @@ export default function RootLayout({
             enableSystem
             disableTransitionOnChange
           >
+            <IntroScreen />
             <FullscreenHint />
             <KeyboardShortcuts />
             <NoiseOverlay />
