@@ -7,13 +7,18 @@
     <!--
       "The thread": the film behind the About section's story. One line starts
       out sure of itself, tangles into a knot while the dot grid falls apart,
-      then pulls straight through Lagos, Manchester and Amsterdam and ends as
-      the FEMI mark. Four acts of four seconds, one per chapter of the text.
+      then pulls straight through Amsterdam (2022), Manchester (2024) and back
+      to Lagos (2025), and ends as the FEMI mark. Four acts of four seconds,
+      one per chapter of the text. Along the way the tools draw themselves in,
+      roughly when they entered the work (dates from src/data/experience.ts).
 
       HyperFrames composition: the site's <hyperframes-player> seeks it from
-      scroll. Theme comes from ?theme=dark or the parent setting data-theme.
-      GSAP is self-hosted here; the player injects the runtime from vendor/ via
-      its runtime-src attribute, so nothing loads from another origin.
+      scroll. GSAP is self-hosted here; the player injects the runtime from
+      vendor/ via its runtime-src attribute, so nothing loads from another
+      origin. Logos are Simple Icons (CC0); AWS has none there, so it's a badge.
+
+      Theme: ?theme=dark on first load, then it follows the page's <html>
+      class directly, so a theme switch lands in the same frame as the page's.
     -->
     <script src="vendor/gsap.min.js"></script>
     <style>
@@ -85,6 +90,25 @@
         font: 500 26px/1 "JetBrains Mono", Consolas, ui-monospace, monospace;
         letter-spacing: 0.12em;
       }
+      .year {
+        fill: var(--accent);
+      }
+      .logo path,
+      .logo rect {
+        fill: var(--ink);
+        fill-opacity: 0;
+        stroke: var(--ink);
+        stroke-width: 0.4;
+        stroke-linejoin: round;
+      }
+      .logo rect {
+        fill: none;
+        stroke-width: 1;
+      }
+      .logo text {
+        fill: var(--ink);
+        font: 700 9px/1 "JetBrains Mono", Consolas, ui-monospace, monospace;
+      }
       .mark {
         fill: none;
         stroke: var(--ink);
@@ -116,27 +140,29 @@
             <g id="fragments"></g>
           </g>
 
-          <!-- Act 3: pulled straight, through three cities. -->
-          <path
-            id="route"
-            class="line"
-            d="M 300 780 C 250 640, 230 470, 300 330 C 330 270, 360 250, 400 250 C 470 250, 520 300, 600 290 C 650 284, 690 262, 720 240"
-          />
+          <!-- Act 3: pulled straight. Lagos to Amsterdam to Manchester and home. -->
+          <path id="leg1" class="line" d="M 300 780 C 430 700, 640 520, 640 260" />
+          <path id="leg2" class="line" d="M 640 260 C 560 330, 420 240, 330 330" />
+          <path id="leg3" class="line" d="M 330 330 C 290 460, 220 640, 300 780" />
+
+          <g id="amsterdam">
+            <circle class="pin-ring" cx="640" cy="260" r="16" />
+            <circle class="pin" cx="640" cy="260" r="7" />
+            <text class="label" x="640" y="214" text-anchor="middle">AMSTERDAM <tspan class="year">2022</tspan></text>
+          </g>
+          <g id="manchester">
+            <circle class="pin-ring" cx="330" cy="330" r="16" />
+            <circle class="pin" cx="330" cy="330" r="7" />
+            <text class="label" x="298" y="340" text-anchor="end">MANCHESTER <tspan class="year">2024</tspan></text>
+          </g>
           <g id="lagos">
             <circle class="pin-ring" cx="300" cy="780" r="16" />
             <circle class="pin" cx="300" cy="780" r="7" />
             <text class="label" x="330" y="822">LAGOS</text>
           </g>
-          <g id="manchester">
-            <circle class="pin-ring" cx="400" cy="250" r="16" />
-            <circle class="pin" cx="400" cy="250" r="7" />
-            <text class="label" x="280" y="204">MANCHESTER</text>
-          </g>
-          <g id="amsterdam">
-            <circle class="pin-ring" cx="720" cy="240" r="16" />
-            <circle class="pin" cx="720" cy="240" r="7" />
-            <text class="label" x="640" y="194">AMSTERDAM</text>
-          </g>
+          <text id="lagos-year" class="label year" x="440" y="822">2025</text>
+
+          <g id="logos"></g>
 
           <!-- Act 4: the line ends as the mark. Same strokes as the site's logo, at 3x. -->
           <g id="mark" transform="translate(140 410) scale(3)">
@@ -146,19 +172,35 @@
             <path class="mark" d="M 185 5 L 225 5 M 205 5 L 205 55 M 185 55 L 225 55" />
           </g>
           <circle id="stop" class="pin" cx="852" cy="575" r="9" />
+          <text id="now" class="label" x="500" y="688" text-anchor="middle">NOW <tspan class="year">2026</tspan></text>
         </svg>
       </div>
     </div>
 
     <script>
       (function () {
-        // Theme: ?theme=dark on first load; the page can also set data-theme later.
+        var root = document.documentElement;
+
+        // Theme: ?theme= first, then follow the page's own <html> as it changes.
         var theme = new URLSearchParams(location.search).get("theme");
-        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+        if (theme === "dark" || theme === "light") root.dataset.theme = theme;
+        try {
+          if (window.parent !== window) {
+            var page = window.parent.document.documentElement;
+            var follow = function () {
+              root.dataset.theme = page.classList.contains("dark") ? "dark" : "light";
+            };
+            follow();
+            new MutationObserver(follow).observe(page, { attributes: true, attributeFilter: ["class", "style"] });
+          }
+        } catch (e) {
+          // Another origin: keep the theme from the URL.
+        }
 
         var NS = "http://www.w3.org/2000/svg";
         var CX = 500;
         var CY = 500;
+        var ICONS = {"html5":{"title":"HTML5","d":"M1.5 0h21l-1.91 21.563L11.977 24l-8.564-2.438L1.5 0zm7.031 9.75l-.232-2.718 10.059.003.23-2.622L5.412 4.41l.698 8.01h9.126l-.326 3.426-2.91.804-2.955-.81-.188-2.11H6.248l.33 4.171L12 19.351l5.379-1.443.744-8.157H8.531z"},"css":{"title":"CSS","d":"M0 0v20.16A3.84 3.84 0 0 0 3.84 24h16.32A3.84 3.84 0 0 0 24 20.16V3.84A3.84 3.84 0 0 0 20.16 0Zm14.256 13.08c1.56 0 2.28 1.08 2.304 2.64h-1.608c.024-.288-.048-.6-.144-.84-.096-.192-.288-.264-.552-.264-.456 0-.696.264-.696.84-.024.576.288.888.768 1.08.72.288 1.608.744 1.92 1.296q.432.648.432 1.656c0 1.608-.912 2.592-2.496 2.592-1.656 0-2.4-1.032-2.424-2.688h1.68c0 .792.264 1.176.792 1.176.264 0 .456-.072.552-.24.192-.312.24-1.176-.048-1.512-.312-.408-.912-.6-1.32-.816q-.828-.396-1.224-.936c-.24-.36-.36-.888-.36-1.536 0-1.44.936-2.472 2.424-2.448m5.4 0c1.584 0 2.304 1.08 2.328 2.64h-1.608c0-.288-.048-.6-.168-.84-.096-.192-.264-.264-.528-.264-.48 0-.72.264-.72.84s.288.888.792 1.08c.696.288 1.608.744 1.92 1.296.264.432.408.984.408 1.656.024 1.608-.888 2.592-2.472 2.592-1.68 0-2.424-1.056-2.448-2.688h1.68c0 .744.264 1.176.792 1.176.264 0 .456-.072.552-.24.216-.312.264-1.176-.048-1.512-.288-.408-.888-.6-1.32-.816-.552-.264-.96-.576-1.2-.936s-.36-.888-.36-1.536c-.024-1.44.912-2.472 2.4-2.448m-11.031.018c.711-.006 1.419.198 1.839.63.432.432.672 1.128.648 1.992H9.336c.024-.456-.096-.792-.432-.96-.312-.144-.768-.048-.888.24-.12.264-.192.576-.168.864v3.504c0 .744.264 1.128.768 1.128a.65.65 0 0 0 .552-.264c.168-.24.192-.552.168-.84h1.776c.096 1.632-.984 2.712-2.568 2.688-1.536 0-2.496-.864-2.472-2.472v-4.032c0-.816.24-1.44.696-1.848.432-.408 1.146-.624 1.857-.63"},"javascript":{"title":"JavaScript","d":"M0 0h24v24H0V0zm22.034 18.276c-.175-1.095-.888-2.015-3.003-2.873-.736-.345-1.554-.585-1.797-1.14-.091-.33-.105-.51-.046-.705.15-.646.915-.84 1.515-.66.39.12.75.42.976.9 1.034-.676 1.034-.676 1.755-1.125-.27-.42-.404-.601-.586-.78-.63-.705-1.469-1.065-2.834-1.034l-.705.089c-.676.165-1.32.525-1.71 1.005-1.14 1.291-.811 3.541.569 4.471 1.365 1.02 3.361 1.244 3.616 2.205.24 1.17-.87 1.545-1.966 1.41-.811-.18-1.26-.586-1.755-1.336l-1.83 1.051c.21.48.45.689.81 1.109 1.74 1.756 6.09 1.666 6.871-1.004.029-.09.24-.705.074-1.65l.046.067zm-8.983-7.245h-2.248c0 1.938-.009 3.864-.009 5.805 0 1.232.063 2.363-.138 2.711-.33.689-1.18.601-1.566.48-.396-.196-.597-.466-.83-.855-.063-.105-.11-.196-.127-.196l-1.825 1.125c.305.63.75 1.172 1.324 1.517.855.51 2.004.675 3.207.405.783-.226 1.458-.691 1.811-1.411.51-.93.402-2.07.397-3.346.012-2.054 0-4.109 0-6.179l.004-.056z"},"react":{"title":"React","d":"M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z"},"typescript":{"title":"TypeScript","d":"M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.3.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z"},"tailwind":{"title":"Tailwind CSS","d":"M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"},"nextjs":{"title":"Next.js","d":"M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"},"node":{"title":"Node.js","d":"M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z"},"mongodb":{"title":"MongoDB","d":"M17.193 9.555c-1.264-5.58-4.252-7.414-4.573-8.115-.28-.394-.53-.954-.735-1.44-.036.495-.055.685-.523 1.184-.723.566-4.438 3.682-4.74 10.02-.282 5.912 4.27 9.435 4.888 9.884l.07.05A73.49 73.49 0 0111.91 24h.481c.114-1.032.284-2.056.51-3.07.417-.296.604-.463.85-.693a11.342 11.342 0 003.639-8.464c.01-.814-.103-1.662-.197-2.218zm-5.336 8.195s0-8.291.275-8.29c.213 0 .49 10.695.49 10.695-.381-.045-.765-1.76-.765-2.405z"},"redis":{"title":"Redis","d":"M22.71 13.145c-1.66 2.092-3.452 4.483-7.038 4.483-3.203 0-4.397-2.825-4.48-5.12.701 1.484 2.073 2.685 4.214 2.63 4.117-.133 6.94-3.852 6.94-7.239 0-4.05-3.022-6.972-8.268-6.972-3.752 0-8.4 1.428-11.455 3.685C2.59 6.937 3.885 9.958 4.35 9.626c2.648-1.904 4.748-3.13 6.784-3.744C8.12 9.244.886 17.05 0 18.425c.1 1.261 1.66 4.648 2.424 4.648.232 0 .431-.133.664-.365a100.49 100.49 0 0 0 5.54-6.765c.222 3.104 1.748 6.898 6.014 6.898 3.819 0 7.604-2.756 9.33-8.965.2-.764-.73-1.361-1.261-.73zm-4.349-5.013c0 1.959-1.926 2.922-3.685 2.922-.941 0-1.664-.247-2.235-.568 1.051-1.592 2.092-3.225 3.21-4.973 1.972.334 2.71 1.43 2.71 2.619z"},"docker":{"title":"Docker","d":"M20.5 5A2.5 2.5 0 0 0 18 7.5 2.5 2.5 0 0 0 15.5 5H12v2a3 3 0 0 0 3 3h1.5v1.5H15A4.5 4.5 0 0 1 10.5 7V5H4a4 4 0 0 0-4 4v6a4 4 0 0 0 4 4h11a4 4 0 0 0 4-4v-5h2a3 3 0 0 0 3-3V5Z"},"githubactions":{"title":"GitHub Actions","d":"M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61zM24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5zm-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5zM5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"},"python":{"title":"Python","d":"M11.858 0c-.978.005-1.913.088-2.736.234C6.7.662 6.26 1.558 6.26 3.21v2.182h5.725v.727H4.111c-1.664 0-3.121 1-3.577 2.903-.526 2.181-.549 3.542 0 5.82.407 1.694 1.379 2.902 3.043 2.902h1.969v-2.616c0-1.89 1.635-3.557 3.576-3.557h5.72c1.591 0 2.862-1.31 2.862-2.91v-5.45c0-1.553-1.309-2.718-2.863-2.977A18 18 0 0 0 11.858 0M8.762 1.755c.591 0 1.074.491 1.074 1.095 0 .601-.483 1.087-1.074 1.087A1.08 1.08 0 0 1 7.688 2.85c0-.604.48-1.095 1.074-1.095m9.656 4.364v2.543c0 1.971-1.671 3.63-3.577 3.63H9.122c-1.566 0-2.862 1.34-2.862 2.91v5.452c0 1.551 1.349 2.464 2.862 2.91 1.813.532 3.55.628 5.72 0 1.44-.418 2.862-1.258 2.862-2.91V18.47h-5.719v-.727h8.582c1.664 0 2.284-1.16 2.862-2.903.598-1.793.573-3.518 0-5.819-.41-1.656-1.196-2.903-2.862-2.903zm-3.216 13.807a1.08 1.08 0 0 1 1.074 1.088c0 .604-.48 1.094-1.074 1.094-.592 0-1.075-.49-1.075-1.094 0-.601.483-1.088 1.075-1.088"},"anthropic":{"title":"Anthropic","d":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}};
 
         // Seeded randomness, so every seek of every load draws the same knot.
         var seed = 20190601;
@@ -172,27 +214,32 @@
         function between(a, b) {
           return a + (b - a) * rand();
         }
+        function el(name, attrs, parent) {
+          var n = document.createElementNS(NS, name);
+          for (var k in attrs) n.setAttribute(k, attrs[k]);
+          if (parent) parent.appendChild(n);
+          return n;
+        }
+        function centred(n) {
+          n.style.transformBox = "fill-box";
+          n.style.transformOrigin = "center";
+          return n;
+        }
 
-        // The dot grid. Each dot gets a fixed place to drift to when things fall apart.
+        // ── The dot grid. Each dot gets a fixed place to drift to when things fall apart.
         var grid = document.getElementById("grid");
         var dots = [];
         var STEP = 62.5;
-        for (var row = 0; row < 15; row++) {
+        for (var gy = 0; gy < 15; gy++) {
           for (var col = 0; col < 15; col++) {
             var x = STEP / 2 + col * STEP;
-            var y = STEP / 2 + row * STEP;
-            var c = document.createElementNS(NS, "circle");
-            c.setAttribute("class", "dot");
-            c.setAttribute("cx", x);
-            c.setAttribute("cy", y);
-            c.setAttribute("r", 2.6);
-            grid.appendChild(c);
-            var dist = Math.hypot(x - CX, y - CY);
+            var y = STEP / 2 + gy * STEP;
+            var c = el("circle", { class: "dot", cx: x, cy: y, r: 2.6 }, grid);
             var angle = Math.atan2(y - CY, x - CX) + between(-0.9, 0.9);
             var push = between(20, 90);
             dots.push({
               el: c,
-              dist: dist,
+              dist: Math.hypot(x - CX, y - CY),
               dx: Math.cos(angle) * push,
               dy: Math.sin(angle) * push + between(10, 60),
               fade: between(0.15, 0.6),
@@ -203,7 +250,7 @@
           return a.dist - b.dist;
         });
 
-        // The knot: a scribble around the centre, smoothed through Catmull-Rom.
+        // ── The knot: a scribble around the centre, smoothed through Catmull-Rom.
         var pts = [[CX, 520]];
         var a = Math.PI / 2;
         for (var i = 0; i < 30; i++) {
@@ -237,71 +284,169 @@
           var fy = CY + Math.sin(fa) * fr * 0.85;
           var len = between(18, 40);
           var bend = between(-14, 14);
-          var path = document.createElementNS(NS, "path");
-          path.setAttribute("class", "line fragment");
-          path.setAttribute(
-            "d",
-            "M " + fx.toFixed(1) + " " + fy.toFixed(1) +
-              " q " + (len / 2).toFixed(1) + " " + bend.toFixed(1) + " " + len.toFixed(1) + " 0"
-          );
-          path.style.transformBox = "fill-box";
-          path.style.transformOrigin = "center";
-          fragments.appendChild(path);
+          var piece = el("path", {
+            class: "line fragment",
+            d: "M " + fx.toFixed(1) + " " + fy.toFixed(1) + " q " + (len / 2).toFixed(1) + " " + bend.toFixed(1) + " " + len.toFixed(1) + " 0",
+          }, fragments);
           frags.push({
-            el: path,
+            el: centred(piece),
             x: Math.cos(fa) * between(60, 140),
             y: Math.sin(fa) * between(40, 100) + between(80, 160),
             rot: between(-120, 120),
           });
         }
 
+        // ── Logos. A 24-unit icon scaled to LOGO, centred on (x, y). Each one draws its
+        //    outline, then fills in.
+        var LOGO = 56;
+        var logoLayer = document.getElementById("logos");
+        function logo(key, x, y) {
+          var g = el("g", { class: "logo" }, logoLayer);
+          var inner = el("g", { transform: "translate(" + (x - LOGO / 2) + " " + (y - LOGO / 2) + ") scale(" + LOGO / 24 + ")" }, g);
+          var shape;
+          var text = null;
+          if (key === "aws") {
+            // No AWS mark in Simple Icons: a small outlined badge instead.
+            shape = el("rect", { x: 0.5, y: 4, width: 23, height: 16, rx: 3 }, inner);
+            text = el("text", { x: 12, y: 15, "text-anchor": "middle" }, inner);
+            text.textContent = "aws";
+          } else {
+            shape = el("path", { d: ICONS[key].d }, inner);
+          }
+          var title = el("title", {}, g);
+          title.textContent = key === "aws" ? "AWS" : ICONS[key].title;
+          return { g: centred(g), shape: shape, text: text };
+        }
+        function row(keys, x, y, align) {
+          var gap = 16;
+          var width = keys.length * LOGO + (keys.length - 1) * gap;
+          var left = align === "end" ? x - width : align === "middle" ? x - width / 2 : x;
+          return keys.map(function (key, i) {
+            return logo(key, left + LOGO / 2 + i * (LOGO + gap), y);
+          });
+        }
+
         // Hide every stroke behind a dash as long as itself, ready to draw.
-        function prime(el) {
-          // Gap a little longer than the dash and offset just past it, so a
-          // round cap doesn't leave a dot where the line hasn't been drawn yet.
-          var L = el.getTotalLength() + 1;
-          el.style.strokeDasharray = L + " " + (L + 2);
-          el.style.strokeDashoffset = L;
+        // Gap a little longer than the dash, offset just past it, so a round cap
+        // doesn't leave a dot where the line hasn't been drawn yet.
+        function prime(n) {
+          var L = n.getTotalLength() + 1;
+          n.style.strokeDasharray = L + " " + (L + 2);
+          n.style.strokeDashoffset = L;
           return L;
         }
-        var startLen = prime(document.getElementById("start"));
+
+        // Act 1 logos sit beside the start line, where it passes them.
+        var startPath = document.getElementById("start");
+        var startLen = prime(startPath);
+        function beside(path, frac, offset) {
+          var L = path.getTotalLength();
+          var p = path.getPointAtLength(L * frac);
+          var q = path.getPointAtLength(Math.min(L, L * frac + 1));
+          var dx = q.x - p.x;
+          var dy = q.y - p.y;
+          var n = Math.hypot(dx, dy) || 1;
+          return { x: p.x - (dy / n) * offset, y: p.y + (dx / n) * offset };
+        }
+        var EARLY = [
+          { key: "html5", frac: 0.22 },
+          { key: "css", frac: 0.5 },
+          { key: "javascript", frac: 0.8 },
+        ].map(function (o) {
+          var at = beside(startPath, o.frac, -70);
+          var l = logo(o.key, at.x, at.y);
+          l.frac = o.frac;
+          return l;
+        });
+
+        // Act 3 rows, one per stop, in the order the line reaches them.
+        var AMS = row(["react", "typescript", "tailwind"], 690, 262, "start");
+        var MAN = row(["nextjs", "aws"], 300, 390, "end");
+        var LAG = row(["node", "mongodb", "redis", "docker", "githubactions"], 330, 880, "start");
+        // Act 4: what the work is now.
+        var NOW = row(["python", "anthropic", "react"], 500, 750, "middle");
+
+        var allLogos = EARLY.concat(AMS, MAN, LAG, NOW);
+        allLogos.forEach(function (l) {
+          prime(l.shape);
+        });
+
         var knotLen = prime(knot);
-        var routeLen = prime(document.getElementById("route"));
+        var legs = ["#leg1", "#leg2", "#leg3"].map(function (s) {
+          var n = document.querySelector(s);
+          return { el: n, len: prime(n) };
+        });
         var markPaths = Array.prototype.slice.call(document.querySelectorAll("#mark path"));
         markPaths.forEach(prime);
 
-        var pinGroups = ["#lagos", "#manchester", "#amsterdam"];
-        pinGroups.forEach(function (sel) {
-          var g = document.querySelector(sel);
-          g.style.transformBox = "fill-box";
-          g.style.transformOrigin = "center";
+        var pins = ["#lagos", "#amsterdam", "#manchester"].map(function (s) {
+          return centred(document.querySelector(s));
         });
-        var wrap = document.getElementById("knot-wrap");
-        wrap.style.transformBox = "fill-box";
-        wrap.style.transformOrigin = "center";
-        var stop = document.getElementById("stop");
-        stop.style.transformBox = "fill-box";
-        stop.style.transformOrigin = "center";
+        var wrap = centred(document.getElementById("knot-wrap"));
+        var stop = centred(document.getElementById("stop"));
+
+        // Starting state. The to() tweens below record these as their start
+        // values, so seeking back to 0 returns here.
+        gsap.set("#grid", { opacity: 0 });
+        gsap.set(pins, { opacity: 0, scale: 0.4 });
+        gsap.set(["#lagos-year", "#now"], { opacity: 0 });
+        gsap.set(frags.map(function (o) { return o.el; }), { opacity: 0 });
+        gsap.set(allLogos.map(function (l) { return l.g; }), { scale: 0.85 });
+        allLogos.forEach(function (l) {
+          if (l.text) gsap.set(l.text, { opacity: 0 });
+        });
+        gsap.set(stop, { opacity: 0, scale: 0 });
 
         var tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut" } });
 
-        // Starting state. The to() tweens below record these as their start values,
-        // so seeking back to 0 returns here.
-        gsap.set("#grid", { opacity: 0 });
-        gsap.set(pinGroups, { opacity: 0, scale: 0.4 });
-        gsap.set(frags.map(function (o) { return o.el; }), { opacity: 0 });
-        gsap.set(stop, { opacity: 0, scale: 0 });
+        /** A logo draws its outline, fills, and settles. */
+        function drawLogo(l, at) {
+          tl.to(l.shape, { strokeDashoffset: 0, duration: 0.55, ease: "power1.inOut" }, at)
+            .to(l.g, { scale: 1, duration: 0.5, ease: "back.out(2.4)" }, at + 0.1)
+            .to(l.shape, { fillOpacity: 1, strokeOpacity: 0, duration: 0.3, ease: "power1.out" }, at + 0.4);
+          if (l.text) tl.to(l.text, { opacity: 1, duration: 0.3 }, at + 0.35);
+        }
+        function drawRow(list, at) {
+          list.forEach(function (l, i) {
+            drawLogo(l, at + i * 0.14);
+          });
+        }
+        /** When an eased draw reaches `frac` of its length. */
+        function reach(start, duration, ease, frac) {
+          var e = gsap.parseEase(ease);
+          var lo = 0;
+          var hi = 1;
+          for (var n = 0; n < 24; n++) {
+            var mid = (lo + hi) / 2;
+            if (e(mid) < frac) lo = mid;
+            else hi = mid;
+          }
+          return start + lo * duration;
+        }
+        function groupsOf(list) {
+          return list.map(function (l) {
+            return l.g;
+          });
+        }
 
-        // ── Act 1 (0 to 4): a dot in Lagos, then a sure line out of it.
+        // ── Act 1 (0 to 4): a dot in Lagos, a sure line out of it, and the
+        //    first tools it picks up on the way.
         tl.to("#grid", { opacity: 1, duration: 1, ease: "power1.out" }, 0)
           .to("#lagos", { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2.2)" }, 0.4)
-          .to("#start", { strokeDashoffset: 0, duration: 2.6, ease: "power1.inOut" }, 1);
+          .to(startPath, { strokeDashoffset: 0, duration: 2.6, ease: "power1.inOut" }, 1);
+        EARLY.forEach(function (l) {
+          drawLogo(l, reach(1, 2.6, "power1.inOut", l.frac) - 0.15);
+        });
 
-        // ── Act 2 (4 to 8): the line loses its way. The knot, the grid falling apart.
+        // ── Act 2 (4 to 8): the line loses its way. The knot, the grid
+        //    falling apart, and what it had learned slipping off with it.
         tl.to(knot, { strokeDashoffset: 0, duration: 3, ease: "power1.in" }, 4)
-          .to(["#start", knot], { opacity: 0.5, duration: 2.6, ease: "power1.in" }, 4.6)
+          .to([startPath, knot], { opacity: 0.5, duration: 2.6, ease: "power1.in" }, 4.6)
           .to("#lagos", { opacity: 0.35, duration: 1.4 }, 4.6)
           .to(wrap, { rotation: -10, scale: 0.94, duration: 3.6, ease: "sine.inOut" }, 4.2);
+        EARLY.forEach(function (l, i) {
+          tl.to(l.g, { y: between(90, 150), rotation: between(-35, 35), opacity: 0, duration: 1.8, ease: "power2.in" }, 5 + i * 0.25);
+        });
         dots.forEach(function (o, i) {
           tl.to(o.el, { x: o.dx, y: o.dy, opacity: o.fade, duration: 2.6, ease: "power2.in" }, 4.4 + (i / dots.length) * 1.2);
         });
@@ -310,25 +455,39 @@
           tl.to(o.el, { x: o.x, y: o.y, rotation: o.rot, opacity: 0, duration: 1.6, ease: "power2.in" }, 6.2 + i * 0.12);
         });
 
-        // ── Act 3 (8 to 12): it finds the thread again. The knot unwinds,
-        //    the grid comes back, and a clean line runs through three cities.
-        tl.to(knot, { strokeDashoffset: -knotLen, duration: 1.8, ease: "power2.inOut" }, 8)
-          .to(wrap, { rotation: 0, scale: 1, duration: 1.8, ease: "power2.inOut" }, 8)
-          .to("#start", { strokeDashoffset: -startLen, duration: 1.2, ease: "power2.in" }, 8.2)
-          .to("#lagos", { opacity: 1, duration: 0.6 }, 8.6)
-          .to("#route", { strokeDashoffset: 0, duration: 2.6, ease: "power1.inOut" }, 8.8)
-          .to("#manchester", { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 9.9)
-          .to("#amsterdam", { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(2.2)" }, 11.1);
+        // ── Act 3 (8 to 12): it finds the thread again. The knot unwinds, the
+        //    grid comes back, and a clean line runs Amsterdam (2022), Manchester
+        //    (2024) and home to Lagos (2025), picking up each stop's stack.
+        tl.to(knot, { strokeDashoffset: -knotLen, duration: 1.6, ease: "power2.inOut" }, 8)
+          .to(wrap, { rotation: 0, scale: 1, duration: 1.6, ease: "power2.inOut" }, 8)
+          .to(startPath, { strokeDashoffset: -startLen, duration: 1.1, ease: "power2.in" }, 8.1)
+          .to("#lagos", { opacity: 1, duration: 0.5 }, 8.4);
         dots.forEach(function (o, i) {
           tl.to(o.el, { x: 0, y: 0, opacity: 1, duration: 1.8, ease: "power3.out" }, 8.3 + (1 - i / dots.length) * 1);
         });
+        tl.to(legs[0].el, { strokeDashoffset: 0, duration: 0.95, ease: "power1.inOut" }, 8.6)
+          .to("#amsterdam", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 9.45);
+        drawRow(AMS, 9.55);
+        tl.to(legs[1].el, { strokeDashoffset: 0, duration: 0.85, ease: "power1.inOut" }, 9.7)
+          .to("#manchester", { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 10.45);
+        drawRow(MAN, 10.55);
+        tl.to(legs[2].el, { strokeDashoffset: 0, duration: 0.85, ease: "power1.inOut" }, 10.7)
+          .to("#lagos", { scale: 1.25, duration: 0.2, ease: "power2.out" }, 11.5)
+          .to("#lagos", { scale: 1, duration: 0.35, ease: "power2.inOut" }, 11.7)
+          .to("#lagos-year", { opacity: 1, duration: 0.3 }, 11.5);
+        drawRow(LAG, 11.5);
 
-        // ── Act 4 (12 to 16): the line ends as the mark, and a full stop.
-        tl.to("#route", { strokeDashoffset: -routeLen, duration: 1.4, ease: "power2.in" }, 12)
-          .to(pinGroups, { opacity: 0, scale: 0.6, duration: 0.6, stagger: 0.15, ease: "power2.in" }, 12.4)
-          .to(markPaths, { strokeDashoffset: 0, duration: 0.9, stagger: 0.35, ease: "power2.inOut" }, 12.8)
-          .to(stop, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(3)" }, 14.9)
-          .to({}, { duration: 0.6 }, 15.4);
+        // ── Act 4 (12 to 16): the thread clears away and ends as the mark,
+        //    with what the work is now underneath it.
+        legs.forEach(function (leg, i) {
+          tl.to(leg.el, { strokeDashoffset: -leg.len, duration: 0.8, ease: "power2.in" }, 12.4 + i * 0.25);
+        });
+        tl.to(pins.concat(["#lagos-year"]), { opacity: 0, scale: 0.6, duration: 0.5, stagger: 0.1, ease: "power2.in" }, 12.6)
+          .to(groupsOf(AMS.concat(MAN, LAG)), { opacity: 0, scale: 0.7, duration: 0.45, stagger: 0.04, ease: "power2.in" }, 12.6)
+          .to(markPaths, { strokeDashoffset: 0, duration: 0.8, stagger: 0.3, ease: "power2.inOut" }, 13)
+          .to("#now", { opacity: 1, duration: 0.4 }, 13.9);
+        drawRow(NOW, 14);
+        tl.to(stop, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(3)" }, 14.9).to({}, { duration: 0.6 }, 15.4);
 
         window.__timelines = window.__timelines || {};
         window.__timelines["thread"] = tl;
