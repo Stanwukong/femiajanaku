@@ -62,7 +62,8 @@ export default function RootLayout({
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${caveat.variable}`}
         suppressHydrationWarning
       >
-        <body>
+        {/* ScrollTrigger touches body.style on import, before hydration, leaving style="". */}
+        <body suppressHydrationWarning>
           <ThemeProvider
             attribute="class"
             defaultTheme="light"
