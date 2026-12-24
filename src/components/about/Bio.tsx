@@ -97,7 +97,7 @@ export function Bio() {
       <Container size="lg">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,62ch)_minmax(0,1fr)] lg:gap-16">
           {/* The film: above the text on narrow screens, pinned beside it on wide ones. */}
-          <div className="lg:order-2">
+          <div className="lg:order-2" data-film-track>
             <div className="mx-auto max-w-[420px] lg:sticky lg:top-[14vh] lg:max-w-none">
               <ThreadFilm chaptersRef={chaptersRef} className="lg:mx-auto lg:w-[min(100%,72vh)]" />
             </div>
