@@ -151,8 +151,9 @@ export function Hero() {
           <div data-rise="" suppressHydrationWarning className="blur-rise">
             <WorkedWith className="mt-10" />
           </div>
-          {/* Sequences the entrance by line; see SEQUENCE. */}
-          <script dangerouslySetInnerHTML={{ __html: SEQUENCE }} />
+          {/* Sequences the entrance by line; see SEQUENCE. The function's source text
+              differs between the server and client builds, hence the suppression. */}
+          <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SEQUENCE }} />
         </div>
       </Container>
     </section>
