@@ -51,7 +51,7 @@ export const DATASHEETS: Record<string, Datasheet> = {
   vendbite: { ratings: [] },
   swiftship: { live: "ping", ratings: [{ value: "150+", label: "countries tracked" }] },
   cloudify: { live: "ping", ratings: [] },
-  basicons: { live: "ping", ratings: [{ value: "800+", label: "icons, WCAG compliant" }] },
+  basicons: { live: "ping", ratings: [{ value: "600+", label: "icons" }] },
   vaultly: { live: "ping", ratings: [] },
 };
 
