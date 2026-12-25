@@ -49,7 +49,7 @@ export function ContactSection() {
               <FileText className="w-6 h-6 text-accent mb-3 group-hover:scale-110 transition-transform duration-300" />
               <h3 className="font-display font-semibold mb-1">View my CV</h3>
               <p className="text-sm text-muted-foreground">
-                Experience, stack and education on one page (PDF).
+                Experience, stack and education (PDF).
               </p>
             </a>
             <div className="p-6 rounded-lg border border-border bg-card">
